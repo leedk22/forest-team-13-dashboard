@@ -67,7 +67,7 @@ For multi-property deals, space is the total across every property in the deal.
 
 | Metric | Formula | Granularity | Filters | Source |
 |---|---|---|---|---|
-| Deal | One group of sale rows with the same sale date, sale price and borough. Assigned to its first property's neighborhood and property type. | One row per deal | `sale_price >= 10000`; `category_id` in 5, 7, 8, 14, 18, 25, 26 | `sale`: `sale_date`, `sale_price`, `borough_id`, `neighborhood_id`, `category_id` |
+| Deal | One group of sale rows with the same sale date, sale price and borough. Assigned to its first property's neighborhood and property type. | One row per deal | `sale_price >= 10000`; `category_id` in 5, 7, 8, 14, 18, 25, 26; address has no comma (a comma marks a unit sale) | `sale`: `sale_date`, `sale_price`, `borough_id`, `neighborhood_id`, `category_id` |
 | Price per square foot (deal) | Deal price / sum of `gross_sq_ft` across the deal's rows; for vacant land (categories 5, 26) / sum of `land_sq_ft`, labeled per lot square foot. A deal with any row missing its area is left out of this metric only. | One row per deal | Deals as defined above | `sale`: `sale_price`, `gross_sq_ft`, `land_sq_ft` |
 | Deal count (period) | Number of deals with a sale date in the period. | One row per group (neighborhood, borough or property type) per period | Period = 1 Jan to 30 Sep of a year | Deals |
 | Median price per square foot (period) | Median of the deals' price per square foot in the period. When the group spans property types, buildings only (category_id 7, 8, 14, 18, 25): vacant land is priced per lot square foot, a different measure, so it joins only when the property type filter is vacant land. | One row per group per period | Same period; deals with an area only | Price per square foot (deal) |
@@ -100,12 +100,19 @@ Checked against the `cornerstone` database (299,989 rows, 1 Jan 2023 to
   | Warehouses | 30 Warehouses | 595 |
   | Vacant land | 05 Tax Class 1 Vacant Land; 31 Commercial Vacant Land | 2,021; 647 |
 
+- **No unit sales.** A sale whose address contains a comma (for example
+  "1739 LACOMBE AVENUE, 4B") is one apartment or floor sold out of a larger
+  building, carrying the whole building's area. These are left out like condo
+  and co-op sales: 1,075 of the 12,044 sales that otherwise pass, with a median
+  price of $9 per square foot against $403 for the rest. The apartment-number
+  column is empty for these rows, so the comma is the only signal; the Data
+  Lead should confirm the pattern.
 - **One deal, counted once.** A multi-property deal appears as several rows
   that each carry the full deal price. Among the rows that pass the two tests
   above, rows with the same sale date, sale price and borough are one deal.
   Group only these rows: a condo or co-op unit that happens to sell at the
-  same price on the same day is not part of the deal. There are 2,129 such
-  rows in 801 multi-row deals; 12,044 rows make 10,716 deals in all. For
+  same price on the same day is not part of the deal. There are 2,002 such
+  rows in 765 multi-row deals; 10,969 rows make 9,732 deals in all. For
   example, two Manhattan buildings sold together for $75,000,000 on 17 Jun
   2026. Counts use deals, not rows.
 - **Price per square foot.** For a deal, the deal price divided by the sum of
@@ -116,8 +123,8 @@ Checked against the `cornerstone` database (299,989 rows, 1 Jan 2023 to
 
 **Open items from the first draft:**
 
-- The same-date, same-price, same-borough rule was tested. Of the 801
-  multi-row deals, 736 sit in one neighborhood and 65 (8%) span neighboring
+- The same-date, same-price, same-borough rule was tested. Of the 765
+  multi-row deals, 701 sit in one neighborhood and 64 (8%) span neighboring
   neighborhoods, with matching odd prices that point to real portfolio deals.
   A deal is assigned to the neighborhood of its first property for the
   neighborhood views; the Design Lead and Data Lead should confirm this.
@@ -166,32 +173,34 @@ them (`test_ac3_...`).
 
 - **AC-1** (all questions): Given the `sale` table, when deals are built, then
   only sales of $10,000 or more in category_id 5, 7, 8, 14, 18, 25, 26 appear:
-  12,044 rows grouped into 10,716 deals.
+  10,969 rows grouped into 9,732 deals, none with a comma in the address.
 - **AC-2** (all questions): Given the two Manhattan buildings sold together on
   17 Jun 2026 for $75,000,000, when deals are counted, then they count as 1
   deal with 143,101 square feet in total.
 - **AC-3** (all questions): Given any year comparison, when figures are shown,
-  then every year covers 1 Jan to 30 Sep only (2,034 deals in 2023, 2,110 in
-  2024, 2,181 in 2025, 2,256 in 2026).
+  then every year covers 1 Jan to 30 Sep only (1,832 deals in 2023, 1,855 in
+  2024, 1,979 in 2025, 2,131 in 2026).
 - **AC-4** (all questions): Given a group with fewer than 10 deals in either
   period, when a change is shown, then it reads "not enough deals" and has no
   direction label.
-- **AC-5** (all questions): Given the 57 deals where a property has no area
+- **AC-5** (all questions): Given the 55 deals where a property has no area
   recorded, when price per square foot is calculated, then they are left out
   of it but still counted as deals.
 - **AC-6** (all questions): Given any screen, when it loads, then it shows the
   "How we count a real sale" note and says the data cannot show rents or
   returns.
+- **AC-10** (all questions): Given the 1,075 sales with a comma in the
+  address, when deals are built, then none of them appears in any figure.
 
 **Screen 1: Market recovery**
 
 - **AC-7** (question 4): Given the Market recovery screen with all property
-  types, when yearly figures show, then deal counts are 2,034 / 2,110 / 2,181
-  / 2,256 and the building median price per square foot is $333.92 / $325.00
-  / $333.33 / $365.38 for 2023 / 2024 / 2025 / 2026.
+  types, when yearly figures show, then deal counts are 1,832 / 1,855 / 1,979
+  / 2,131 and the building median price per square foot is $373.33 / $367.06
+  / $364.27 / $380.00 for 2023 / 2024 / 2025 / 2026.
 - **AC-8** (question 5): Given Brooklyn, when 2026 is compared with 2023, then
-  deals go from 733 to 895 and the building median price per square foot from
-  $433 to $387.
+  deals go from 707 to 823 and the building median price per square foot from
+  $436 to $407.
 - **AC-9** (question 6): Given the five boroughs, when the recovery verdict
   shows, then Manhattan and Queens read "recovered" and the Bronx, Brooklyn
   and Staten Island read "partly". No borough reads "not recovered".
