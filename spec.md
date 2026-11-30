@@ -75,6 +75,7 @@ For multi-property deals, space is the total across every property in the deal.
 | Direction | From the two Change (%) figures: heating (price up, deals up); cooling (price down, deals down); price up on falling deals; deals up on falling price; no label if either change is "not enough deals" or exactly zero. Used for neighborhoods and property types. | One row per group | Both periods >= 10 deals | Change (%) |
 | Recovery verdict | Per borough, 2026 vs 2023 (1 Jan-30 Sep): recovered (deal count and median price per square foot both at or above 2023); partly (one); not recovered (neither). "Not enough deals" if either period has fewer than 10 deals. | One row per borough | All five property types together | Change (%) |
 | Share of deals | Property type's deal count / deal count of all five types, for 1 Jan-30 Sep of a year, as a percentage. Types: walk-ups (category_id 7, 14), elevator buildings (8), offices (18), warehouses (25), vacant land (5, 26). Shares for a year sum to 100%. | One row per property type per year | Deals as defined above | Deal count (period) |
+| Square feet per $1 million | 1,000,000 / median price per square foot, for a neighborhood, property type and period. For vacant land, lot square feet. Only groups with at least 10 deals in the period are ranked. | One row per neighborhood and property type | Period = 1 Jan-30 Sep; >= 10 deals | Median price per square foot (period) |
 
 _Carried over from the first draft, to be folded into the table above once
 every metric is defined:_
