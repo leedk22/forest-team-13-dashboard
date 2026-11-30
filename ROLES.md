@@ -37,10 +37,10 @@ One row per person. The same role may appear on more than one row.
 
 | Name | GitHub username | Role |
 |---|---|---|
-| Levi Whitener | levisw | The Engineer |
+| Levi Whitener | levisw | Data Lead |
 | Darcelle Lee | leedk22 | Delivery Lead |
-| Gibson Kete | gekete | Pitch Lead (The Closer) |
-| Bennett Sturgill | BennettSturgill | The Strategist |
+| Gibson Kete | gekete | Pitch Lead |
+| Bennett Sturgill | BennettSturgill | Spec Lead |
 | Noah Sanders | sandna26 | Design Lead |
 
 ## Side quests
