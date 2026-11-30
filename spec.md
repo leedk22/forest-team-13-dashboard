@@ -28,9 +28,19 @@ off?**
    each period?
 3. Which neighborhoods show a price rise on falling deal counts?
 
-_Brief questions B (has the market bounced back since 2023), C (which property
-types are gaining or losing demand) and D (where do dollars buy the most
-space) are still to be framed._
+**Brief question B: has NYC real estate actually bounced back since 2023?**
+
+4. For each year 2023-2026 (January-September only), how many deals closed,
+   and what was the median price per square foot, across the five property
+   types?
+5. By borough, how do deal count and median price per square foot in
+   January-September 2026 compare with January-September 2023?
+6. For each of the five boroughs, is the 2026 level above or below 2023 on
+   both measures? Verdict per borough: recovered (both at or above 2023),
+   partly (one), or not recovered (neither).
+
+_Brief questions C (which property types are gaining or losing demand) and D
+(where do dollars buy the most space) are still to be framed._
 
 ## Metric definitions
 
