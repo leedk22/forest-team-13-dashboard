@@ -183,6 +183,19 @@ them (`test_ac3_...`).
   "How we count a real sale" note and says the data cannot show rents or
   returns.
 
+**Screen 1: Market recovery**
+
+- **AC-7** (question 4): Given the Market recovery screen with all property
+  types, when yearly figures show, then deal counts are 2,034 / 2,110 / 2,181
+  / 2,256 and the building median price per square foot is $333.92 / $325.00
+  / $333.33 / $365.38 for 2023 / 2024 / 2025 / 2026.
+- **AC-8** (question 5): Given Brooklyn, when 2026 is compared with 2023, then
+  deals go from 733 to 895 and the building median price per square foot from
+  $433 to $387.
+- **AC-9** (question 6): Given the five boroughs, when the recovery verdict
+  shows, then Manhattan and Queens read "recovered" and the Bronx, Brooklyn
+  and Staten Island read "partly". No borough reads "not recovered".
+
 ## Out of scope
 
 Anything not needed for the buying decision.
