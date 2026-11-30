@@ -141,7 +141,21 @@ lot, units, year built, zip code and apartment number.
 
 ## Screens and interactions
 
-_To be written in step 4._
+Four screens, in the order the stakeholder reads them. Filters are dropdowns
+that pass a value to the query; there is no free-text box. Year is not a
+filter: every comparison is January-September across years, so periods are
+always the same length.
+
+Every screen carries a short "How we count a real sale" note (price of at
+least $10,000, whole buildings and land only, one deal counted once) and the
+limit that the sales data cannot show rents or returns.
+
+| Screen | Answers questions | Shows | Filters |
+|---|---|---|---|
+| 1. Market recovery | 4, 5, 6 | Deal count and median price per square foot for each year 2023-2026 (Jan-Sep); recovery verdict per borough | Property type (all five, or one) |
+| 2. Neighborhood momentum | 1, 2, 3 | Change (%) in median price per square foot and deal count, and the Direction label, for each neighborhood | Borough, property type |
+| 3. Property mix | 7, 8, 9 | Change (%) and Direction for each of the five property types; share of deals by year | Borough |
+| 4. Best value | 10, 11, 12 | Square feet per $1 million by neighborhood; Gap vs borough; median price per square foot by year for a chosen neighborhood and type | Borough, property type, neighborhood |
 
 ## Acceptance criteria
 
