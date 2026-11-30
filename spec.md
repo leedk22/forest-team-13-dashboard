@@ -1,31 +1,87 @@
 # Spec: NYC acquisitions dashboard
 
-**Who and what for:** The Head of Acquisitions sets the 2027 buying budget in
-January. The dashboard shows where in the five boroughs, and in which
-property types, to put the money.
-
 Source: `briefs/stakeholder-email.md`. Database: `cornerstone`.
+
+## Stakeholder and decision
+
+**Reader:** the Head of Acquisitions (name not given in the brief), who uses
+the dashboard on their own before the January investment committee.
+
+**Decision:** where to buy in 2027: which parts of the five boroughs and which
+property types get the acquisition budget. The dashboard gives them a case
+built on sales numbers, so the committee is not left with broker pitches and a
+gut feeling.
 
 ## Framed questions
 
-1. **Which neighborhoods are heating up or cooling off?** Show price movement
-   and the number of closed deals side by side. A neighborhood gets a
-   "heating" or "cooling" label only with at least **10 deals** in the
-   period being compared, in each of the two periods (about 88 of 220
-   neighborhoods qualify for 2026).
-2. **Has the market bounced back since 2023?** Show sales by year. The
-   current year is compared only with the same months of earlier years. The
-   data ends 30 Sep 2026, so every year is compared on **January to
-   September**.
-3. **Which property types are gaining or losing buyer demand?** Walk-ups,
-   elevator buildings, offices, warehouses, vacant land (see the category
-   mapping below).
-4. **Once a location is chosen, where does each dollar buy the most space?**
-   Price per square foot.
+Every year is compared on January to September, because the data ends on
+30 Sep 2026.
 
-## What counts as a real sale
+**Brief question A: which neighborhoods are heating up and which are cooling
+off?**
 
-Checked against the `cornerstone` database (299,989 rows, 1 Jan 2023 to
+1. For each neighborhood, how did the median price per square foot and the
+   number of closed deals in January-September 2026 change compared with
+   January-September 2025?
+2. Which neighborhoods are heating (price and deals both up) and which are
+   cooling (both down), counting only neighborhoods with at least 10 deals, and
+   at least 10 with a price per square foot, in each period?
+3. Which neighborhoods show a price rise on falling deal counts?
+
+**Brief question B: has NYC real estate actually bounced back since 2023?**
+
+4. For each year 2023-2026 (January-September only), how many deals closed,
+   and what was the median price per square foot (buildings only), across
+   the five property types?
+5. By borough, how do deal count and median price per square foot in
+   January-September 2026 compare with January-September 2023?
+6. For each of the five boroughs, is the 2026 level above or below 2023 on
+   both measures? Verdict per borough: recovered (both at or above 2023),
+   partly (one), or not recovered (neither).
+
+**Brief question C: which property types are buyers still paying up for, and
+which are quietly losing steam?**
+
+7. For each of the five property types, how did median price per square foot
+   and deal count in January-September 2026 change compared with
+   January-September 2025? (Vacant land uses price per lot square foot.)
+8. Which property types are gaining (price and deals both up) and which are
+   losing steam (both down)?
+9. For January-September of each year 2023-2026, what share of all deals does
+   each property type account for?
+
+**Brief question D: once we narrow down a location, where do our dollars go
+the furthest?**
+
+10. Within a chosen borough and property type, which neighborhoods give the
+    most space per dollar (square feet per $1 million), counting only
+    neighborhoods with at least 10 deals with a price per square foot in
+    January-September 2026?
+11. For a chosen neighborhood, how does its price per square foot compare
+    with the median of its borough, for the same property type?
+12. For a chosen neighborhood and property type, how has price per square
+    foot moved each year since 2023?
+
+For multi-property deals, space is the total across every property in the deal.
+
+## Metric definitions
+
+| Metric | Formula | Granularity | Filters | Source |
+|---|---|---|---|---|
+| Deal | One group of sale rows with the same sale date, sale price and borough. Assigned to its first property's neighborhood and property type. | One row per deal | `sale_price >= 10000`; `category_id` in 5, 7, 8, 14, 18, 25, 26; address has no comma (a comma marks a unit sale) | `sale`: `sale_date`, `sale_price`, `borough_id`, `neighborhood_id`, `category_id`, `address` |
+| Price per square foot (deal) | Deal price / sum of `gross_sq_ft` across the deal's rows; for vacant land (categories 5, 26) / sum of `land_sq_ft`, labeled per lot square foot. A deal with any row missing its area is left out of this metric only. | One row per deal | Deals as defined above | `sale`: `sale_price`, `gross_sq_ft`, `land_sq_ft` |
+| Deal count (period) | Number of deals with a sale date in the period. | One row per group (neighborhood, borough or property type) per period | Period = 1 Jan to 30 Sep of a year | Deals |
+| Median price per square foot (period) | Median of the deals' price per square foot in the period. When the group spans property types, buildings only (category_id 7, 8, 14, 18, 25): vacant land is priced per lot square foot, a different measure, so it joins only when the property type filter is vacant land. | One row per group per period | Same period; deals with an area only | Price per square foot (deal) |
+| Change (%) | (this period - comparison period) / comparison period, for deal count and for median price per square foot. Comparison period = same 1 Jan-30 Sep window one year earlier, or 2023 for the recovery questions. Shown as "not enough deals" unless both periods have at least 10 deals; for price, at least 10 deals that have a price per square foot (buildings with a recorded area). | One row per group | Both periods >= 10 deals (price: >= 10 deals with a price per square foot) | Deal count (period); Median price per square foot (period) |
+| Direction | From the two Change (%) figures: heating (price up, deals up); cooling (price down, deals down); price up on falling deals; deals up on falling price; no label if either change is "not enough deals" or exactly zero. Used for neighborhoods and property types. | One row per group | Both periods >= 10 deals (price: >= 10 deals with a price per square foot) | Change (%) |
+| Recovery verdict | Per borough, 2026 vs 2023 (1 Jan-30 Sep): recovered (deal count, all five property types, and building median price per square foot both at or above 2023); partly (one); not recovered (neither). "Not enough deals" if either period has fewer than 10 deals (price: fewer than 10 with a price per square foot). With a property type chosen on Screen 1, the verdict uses only that type's deals and its median (vacant land per lot square foot). | One row per borough | All five property types together, or the one chosen | Change (%) |
+| Share of deals | Property type's deal count / deal count of all five types, for 1 Jan-30 Sep of a year, as a percentage. Types: walk-ups (category_id 7, 14), elevator buildings (8), offices (18), warehouses (25), vacant land (5, 26). Shares for a year sum to 100%. | One row per property type per year | Deals as defined above | Deal count (period) |
+| Square feet per $1 million | 1,000,000 / median price per square foot, for a neighborhood, property type and period. For vacant land, lot square feet. Only groups with at least 10 deals that have a price per square foot in the period are ranked. | One row per neighborhood and property type | Period = 1 Jan-30 Sep; >= 10 deals with a price per square foot | Median price per square foot (period) |
+| Gap vs borough (%) | (neighborhood median price per square foot - borough median price per square foot) / borough median, same property type and period. Negative = cheaper than the borough. | One row per neighborhood and property type | Period = 1 Jan-30 Sep; neighborhood >= 10 deals with a price per square foot | Median price per square foot (period) |
+
+### How a real sale is decided
+
+These rules sit behind the Deal metric above. Checked against the `cornerstone` database (299,989 rows, 1 Jan 2023 to
 30 Sep 2026; one row per property sold).
 
 - **Price test.** A real sale has `sale_price >= 10,000`. About a third of
@@ -44,45 +100,180 @@ Checked against the `cornerstone` database (299,989 rows, 1 Jan 2023 to
   | Warehouses | 30 Warehouses | 595 |
   | Vacant land | 05 Tax Class 1 Vacant Land; 31 Commercial Vacant Land | 2,021; 647 |
 
+- **No unit sales.** A sale whose address contains a comma (for example
+  "1739 LACOMBE AVENUE, 4B") is one apartment or floor sold out of a larger
+  building, carrying the whole building's area. These are left out like condo
+  and co-op sales: 1,075 of the 12,044 sales that otherwise pass, with a median
+  price of $9 per square foot against $403 for the rest. The apartment-number
+  column is empty for these rows, so the comma is the only signal; the Data
+  Lead should confirm the pattern.
 - **One deal, counted once.** A multi-property deal appears as several rows
   that each carry the full deal price. Among the rows that pass the two tests
   above, rows with the same sale date, sale price and borough are one deal.
   Group only these rows: a condo or co-op unit that happens to sell at the
-  same price on the same day is not part of the deal. There are 1,871 such
-  rows in 705 multi-row deals (for example, two Manhattan buildings sold
-  together for $75,000,000 on 17 Jun 2026). Counts use deals, not rows.
+  same price on the same day is not part of the deal. There are 2,002 such
+  rows in 765 multi-row deals; 10,969 rows make 9,732 deals in all. For
+  example, two Manhattan buildings sold together for $75,000,000 on 17 Jun
+  2026. Counts use deals, not rows.
 - **Price per square foot.** For a deal, the deal price divided by the sum of
   `gross_sq_ft` across all its rows. Vacant land has no building area, so land
   uses `land_sq_ft` (lot area) and is labeled that way. Rows with no area are
   left out of price-per-square-foot only, not out of counts.
 - These rules are stated on screen.
 
-## Stated limits
+### Open items and risks
 
-The sales data cannot show rents or returns. The dashboard says so up front.
-
-## Out of scope
-
-Anything not needed for the buying decision.
-
-## Acceptance criteria
-
-Each one becomes a test.
-
-- Every figure matches an independent SQL answer.
-- No excluded sale type appears in any figure.
-- A portfolio deal is counted once.
-- Year comparisons use the same months.
-- No heating/cooling label appears below 10 deals in either period.
-- No sale under $10,000 appears in any figure.
-- Only the categories in the mapping above appear.
-
-## Open items and risks
-
-- The same-date, same-price, same-borough rule was tested. Of the 705
-  multi-row deals, 642 sit in one neighborhood and 63 (9%) span neighboring
+- The same-date, same-price, same-borough rule was tested. Of the 765
+  multi-row deals, 701 sit in one neighborhood and 64 (8%) span neighboring
   neighborhoods, with matching odd prices that point to real portfolio deals.
   A deal is assigned to the neighborhood of its first property for the
   neighborhood views; the Design Lead and Data Lead should confirm this.
 - The $10,000 cutoff and the 10-deal minimum are the Spec Lead's choices, set
   after reviewing the data; the Data Lead should confirm them.
+
+## Data sources
+
+All from the `cornerstone` database, confirmed by a read-only query that joins
+the four tables below.
+
+| Table | Columns used | Used for |
+|---|---|---|
+| `sale` | `sale_date`, `sale_price`, `borough_id`, `neighborhood_id`, `category_id`, `gross_sq_ft`, `land_sq_ft`, `address` | Every metric: deals, price per square foot, counts; `address` only to spot unit sales |
+| `borough` | `borough_id`, `borough_name` | Borough names and the recovery verdict |
+| `neighborhood` | `neighborhood_id`, `borough_id`, `neighborhood_name` | Neighborhood names and filters |
+| `building_class_category` | `category_id`, `category_name` | The five property types |
+
+Not used: `tax_class`, `meta.about`, and the `sale` columns for block, lot,
+units, year built, zip code and apartment number (empty for in-scope rows).
+
+## Screens and interactions
+
+Four screens, in the order the stakeholder reads them. Filters are dropdowns
+that pass a value to the query; there is no free-text box. Year is not a
+filter: every comparison is January-September across years, so periods are
+always the same length.
+
+Every screen carries a short "How we count a real sale" note (price of at
+least $10,000, whole buildings and land only, one deal counted once) and the
+limit that the sales data cannot show rents or returns.
+
+| Screen | Answers questions | Shows | Filters |
+|---|---|---|---|
+| 1. Market recovery | 4, 5, 6 | Deal count and median price per square foot for each year 2023-2026 (Jan-Sep); recovery verdict per borough | Property type (all five, or one; the verdict follows the choice) |
+| 2. Neighborhood momentum | 1, 2, 3 | Change (%) in median price per square foot and deal count, and the Direction label, for each neighborhood | Borough, property type |
+| 3. Property mix | 7, 8, 9 | Change (%) and Direction for each of the five property types; share of deals by year | Borough |
+| 4. Best value | 10, 11, 12 | Square feet per $1 million by neighborhood; Gap vs borough; median price per square foot by year for a chosen neighborhood and type | Borough, property type, neighborhood |
+
+## Acceptance criteria
+
+Numbered once, in one sequence, and never renumbered. Tests are named after
+them (`test_ac3_...`).
+
+**Rules for every screen**
+
+- **AC-1** (questions 1-12): Given the `sale` table, when deals are built, then
+  only sales of $10,000 or more in category_id 5, 7, 8, 14, 18, 25, 26 appear:
+  10,969 rows grouped into 9,732 deals, none with a comma in the address.
+- **AC-2** (questions 1-12): Given the two Manhattan buildings sold together on
+  17 Jun 2026 for $75,000,000, when deals are counted, then they count as 1
+  deal with 143,101 square feet in total.
+- **AC-3** (questions 1-12): Given any year comparison, when figures are shown,
+  then every year covers 1 Jan to 30 Sep only (1,832 deals in 2023, 1,855 in
+  2024, 1,979 in 2025, 2,131 in 2026).
+- **AC-4** (questions 1-12): Given a group with fewer than 10 deals in either
+  period, or fewer than 10 deals with a price per square foot when the change
+  is in price, when a change is shown, then it reads "not enough deals" and
+  has no direction label.
+- **AC-5** (questions 1-12): Given the 55 deals where a property has no area
+  recorded, when price per square foot is calculated, then they are left out
+  of it but still counted as deals.
+- **AC-6** (questions 1-12): Given any screen, when it loads, then it shows the
+  "How we count a real sale" note and says the data cannot show rents or
+  returns.
+
+**Screen 1: Market recovery**
+
+- **AC-7** (question 4): Given the Market recovery screen with all property
+  types, when yearly figures show, then deal counts are 1,832 / 1,855 / 1,979
+  / 2,131 and the building median price per square foot is $373.33 / $367.06
+  / $364.27 / $380.00 for 2023 / 2024 / 2025 / 2026.
+- **AC-8** (question 5): Given Brooklyn, when 2026 is compared with 2023, then
+  deals go from 707 to 823 and the building median price per square foot from
+  $436 to $407.
+- **AC-9** (question 6): Given the five boroughs, when the recovery verdict
+  shows, then Manhattan and Queens read "recovered" and the Bronx, Brooklyn
+  and Staten Island read "partly". No borough reads "not recovered".
+
+**Rule for every screen (continued)**
+
+- **AC-10** (questions 1-12): Given the 1,075 sales with a comma in the
+  address, when deals are built, then none of them appears in any figure.
+
+**Screen 2: Neighborhood momentum**
+
+- **AC-11** (question 1): Given Upper West Side (59-79), when January-September
+  2026 is compared with 2025, then the median price per square foot goes from
+  $566.56 to $930.17 (+64.2%) and deals from 10 to 17 (+70.0%).
+- **AC-12** (question 2): Given all neighborhoods, when labels are applied,
+  then 40 neighborhoods qualify (at least 10 deals, and at least 10 with a
+  price per square foot, in both periods): 19 heating, 7 cooling, 8 deals up
+  on falling price, 5 price up on falling deals, 1 with no label.
+- **AC-13** (question 3): Given those 40, when "price up on falling deals" is
+  shown, then it lists Ridgewood (+32.0% price, -5.1% deals), Astoria (+21.3%,
+  -23.4%), Greenpoint (+19.4%, -23.7%), Sunset Park (+12.5%, -16.1%) and Bedford
+  Stuyvesant (+4.2%, -14.3%).
+- **AC-14** (question 2): Given Midtown West, where deals are 13 in both years,
+  when its label is set, then it shows no label.
+
+**Screen 3: Property mix**
+
+- **AC-15** (question 7): Given all boroughs, when January-September 2026 is
+  compared with 2025, then median price per square foot and deals are:
+  walk-ups $359.60 to $375.23 (+4.3%) and 1,125 to 1,235 (+9.8%); elevator
+  buildings $151.20 to $156.43 (+3.5%) and 142 to 187 (+31.7%); offices
+  $443.31 to $494.86 (+11.6%) and 165 to 183 (+10.9%); warehouses $443.83 to
+  $476.98 (+7.5%) and 87 to 132 (+51.7%); vacant land $217.30 to $255.88 per
+  lot square foot (+17.8%) and 460 to 394 (-14.3%).
+- **AC-16** (question 8): Given those figures, when directions are shown, then
+  walk-ups, elevator buildings, offices and warehouses read "heating" and
+  vacant land reads "price up on falling deals".
+- **AC-17** (question 9): Given January-September of each year, when shares
+  are shown, then walk-ups are 59.4% / 55.0% / 56.8% / 58.0%, vacant land
+  22.7% / 25.6% / 23.2% / 18.5% and elevator buildings 5.0% / 6.3% / 7.2% /
+  8.8% for 2023 / 2024 / 2025 / 2026, and each year's five shares add up to
+  100% (to the nearest 0.1%).
+
+**Screen 4: Best value**
+
+- **AC-18** (question 10): Given Brooklyn and walk-ups for January-September
+  2026, when neighborhoods are ranked by square feet per $1 million, then 20
+  neighborhoods qualify, Crown Heights is first at 4,084 square feet
+  ($244.84 per square foot) and Carroll Gardens is last at 804 ($1,243.37).
+- **AC-19** (question 11): Given Crown Heights walk-ups, when compared with the
+  Brooklyn walk-up median of $406.50 (577 deals), then the gap is -39.8%.
+- **AC-20** (question 12): Given Crown Heights walk-ups, when yearly figures
+  show, then the median price per square foot is $339.09 / $231.11 / $313.95
+  / $244.84 for 2023 / 2024 / 2025 / 2026, on 35 / 25 / 29 / 38 deals.
+
+**Screen 1: Market recovery, filtered by property type**
+
+- **AC-21** (question 6): Given Brooklyn with the property type set to
+  walk-ups, when 2026 is compared with 2023, then deals go from 505 to 577 and
+  the median price per square foot from $426.17 to $406.50, and the verdict
+  reads "partly".
+
+## Out of scope
+
+The dashboard deliberately does not:
+
+- Show rents, returns, yields or financing. The sales data cannot support
+  them, and the dashboard says so.
+- Include condo, co-op or other unit sales, or any sale under $10,000.
+- Cover other property types: one-, two- and three-family homes, stores,
+  hotels, factories and the like. Only the five types in the brief.
+- Forecast or predict 2027 prices or volumes; it shows what has happened.
+- Look up individual properties, addresses or deals.
+- Show months or seasons, or let the reader pick a year or date range. Every
+  comparison is January-September.
+- Cover sales before 1 Jan 2023 or after 30 Sep 2026.
+- Take uploaded data or typed queries.
