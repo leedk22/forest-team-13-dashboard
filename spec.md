@@ -72,6 +72,7 @@ For multi-property deals, space is the total across every property in the deal.
 | Deal count (period) | Number of deals with a sale date in the period. | One row per group (neighborhood, borough or property type) per period | Period = 1 Jan to 30 Sep of a year | Deals |
 | Median price per square foot (period) | Median of the deals' price per square foot in the period. | One row per group per period | Same period; deals with an area only | Price per square foot (deal) |
 | Change (%) | (this period - comparison period) / comparison period, for deal count and for median price per square foot. Comparison period = same 1 Jan-30 Sep window one year earlier, or 2023 for the recovery questions. Shown as "not enough deals" unless both periods have at least 10 deals. | One row per group | Both periods >= 10 deals | Deal count (period); Median price per square foot (period) |
+| Direction | From the two Change (%) figures: heating (price up, deals up); cooling (price down, deals down); price up on falling deals; deals up on falling price; no label if either change is "not enough deals" or exactly zero. Used for neighborhoods and property types. | One row per group | Both periods >= 10 deals | Change (%) |
 
 _Carried over from the first draft, to be folded into the table above once
 every metric is defined:_
