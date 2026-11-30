@@ -76,6 +76,7 @@ For multi-property deals, space is the total across every property in the deal.
 | Recovery verdict | Per borough, 2026 vs 2023 (1 Jan-30 Sep): recovered (deal count and median price per square foot both at or above 2023); partly (one); not recovered (neither). "Not enough deals" if either period has fewer than 10 deals. | One row per borough | All five property types together | Change (%) |
 | Share of deals | Property type's deal count / deal count of all five types, for 1 Jan-30 Sep of a year, as a percentage. Types: walk-ups (category_id 7, 14), elevator buildings (8), offices (18), warehouses (25), vacant land (5, 26). Shares for a year sum to 100%. | One row per property type per year | Deals as defined above | Deal count (period) |
 | Square feet per $1 million | 1,000,000 / median price per square foot, for a neighborhood, property type and period. For vacant land, lot square feet. Only groups with at least 10 deals in the period are ranked. | One row per neighborhood and property type | Period = 1 Jan-30 Sep; >= 10 deals | Median price per square foot (period) |
+| Gap vs borough (%) | (neighborhood median price per square foot - borough median price per square foot) / borough median, same property type and period. Negative = cheaper than the borough. | One row per neighborhood and property type | Period = 1 Jan-30 Sep; neighborhood >= 10 deals | Median price per square foot (period) |
 
 _Carried over from the first draft, to be folded into the table above once
 every metric is defined:_
@@ -125,7 +126,18 @@ Checked against the `cornerstone` database (299,989 rows, 1 Jan 2023 to
 
 ## Data sources
 
-_To be written in step 3._
+All from the `cornerstone` database, confirmed by a read-only query that joins
+the four tables below.
+
+| Table | Columns used | Used for |
+|---|---|---|
+| `sale` | `sale_date`, `sale_price`, `borough_id`, `neighborhood_id`, `category_id`, `gross_sq_ft`, `land_sq_ft` | Every metric: deals, price per square foot, counts |
+| `borough` | `borough_id`, `borough_name` | Borough names and the recovery verdict |
+| `neighborhood` | `neighborhood_id`, `borough_id`, `neighborhood_name` | Neighborhood names and filters |
+| `building_class_category` | `category_id`, `category_name` | The five property types |
+
+Not used: `tax_class`, `meta.about`, and the `sale` columns for address, block,
+lot, units, year built, zip code and apartment number.
 
 ## Screens and interactions
 
