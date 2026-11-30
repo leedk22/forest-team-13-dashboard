@@ -1,4 +1,4 @@
-# Spec: NYC acquisitions dashboard (DRAFT)
+# Spec: NYC acquisitions dashboard
 
 **Who and what for:** The Head of Acquisitions sets the 2027 buying budget in
 January. The dashboard shows where in the five boroughs, and in which
@@ -10,24 +10,49 @@ Source: `briefs/stakeholder-email.md`. Database: `cornerstone`.
 
 1. **Which neighborhoods are heating up or cooling off?** Show price movement
    and the number of closed deals side by side. A neighborhood gets a
-   "heating" or "cooling" label only with at least the minimum number of
-   deals (minimum to be set; draft: 10).
+   "heating" or "cooling" label only with at least **10 deals** in the
+   period being compared, in each of the two periods (about 88 of 220
+   neighborhoods qualify for 2026).
 2. **Has the market bounced back since 2023?** Show sales by year. The
-   current year is compared only with the same months of earlier years.
+   current year is compared only with the same months of earlier years. The
+   data ends 30 Sep 2026, so every year is compared on **January to
+   September**.
 3. **Which property types are gaining or losing buyer demand?** Walk-ups,
-   elevator buildings, offices, warehouses, vacant land.
+   elevator buildings, offices, warehouses, vacant land (see the category
+   mapping below).
 4. **Once a location is chosen, where does each dollar buy the most space?**
    Price per square foot.
 
 ## What counts as a real sale
 
-- Exclude family hand-offs and estate transfers. Draft rule: $0 and nominal
-  prices. The Data Lead must confirm how the database marks them.
-- Exclude condo and co-op unit sales. The firm buys whole buildings and land.
-- Count each deal once. A portfolio deal covering several properties is one
-  sale.
-- Price per square foot for a multi-property deal = the deal's price divided
-  by the total space of all its properties.
+Checked against the `cornerstone` database (299,989 rows, 1 Jan 2023 to
+30 Sep 2026; one row per property sold).
+
+- **Price test.** A real sale has `sale_price >= 10,000`. About a third of
+  rows are $0 (101,316), and 6,153 more are under $10,000 (3,670 are exactly
+  $10, 912 are $1). The database has no transfer flag, so price is the only
+  test. Only 2,623 sales fall between $10,000 and $100,000, so the cutoff
+  affects few rows.
+- **Whole buildings and land only.** Include only these building categories
+  (`building_class_category`), which leaves condo and co-op sales out:
+
+  | Property type | Categories | Real sales |
+  |---|---|---|
+  | Walk-ups | 07 Rentals - Walkup; 14 Rentals - 4-10 Unit | 5,425; 1,221 |
+  | Elevator buildings | 08 Rentals - Elevator | 1,248 |
+  | Offices | 21 Office Buildings | 887 |
+  | Warehouses | 30 Warehouses | 595 |
+  | Vacant land | 05 Tax Class 1 Vacant Land; 31 Commercial Vacant Land | 2,021; 647 |
+
+- **One deal, counted once.** A multi-property deal appears as several rows
+  that each carry the full deal price. Rows with the same sale date, sale
+  price and borough are one deal. In these categories, 3,243 rows belong to
+  2,077 multi-row deals (one Manhattan deal in October 2025 has 280 rows at
+  $170,256,052). Counts use deals, not rows.
+- **Price per square foot.** For a deal, the deal price divided by the sum of
+  `gross_sq_ft` across all its rows. Vacant land has no building area, so land
+  uses `land_sq_ft` (lot area) and is labeled that way. Rows with no area are
+  left out of price-per-square-foot only, not out of counts.
 - These rules are stated on screen.
 
 ## Stated limits
@@ -46,10 +71,14 @@ Each one becomes a test.
 - No excluded sale type appears in any figure.
 - A portfolio deal is counted once.
 - Year comparisons use the same months.
-- No heating/cooling label appears below the minimum deal count.
+- No heating/cooling label appears below 10 deals in either period.
+- No sale under $10,000 appears in any figure.
+- Only the categories in the mapping above appear.
 
-## Open items
+## Open items and risks
 
-- Data Lead to review the database with the Spec Lead and confirm how sales,
-  property types, and non-market transfers are recorded.
-- Set the minimum deal count.
+- Rows with the same date, price and borough are assumed to be one deal. An
+  unrelated coincidence is possible but should be rare at $10,000 and up;
+  not yet tested.
+- The $10,000 cutoff and the 10-deal minimum are the Spec Lead's choices, set
+  after reviewing the data; the Data Lead should confirm them.
