@@ -255,6 +255,13 @@ them (`test_ac3_...`).
   show, then the median price per square foot is $339.09 / $231.11 / $313.95
   / $244.84 for 2023 / 2024 / 2025 / 2026, on 35 / 25 / 29 / 38 deals.
 
+**Screen 1: Market recovery, filtered by property type**
+
+- **AC-21** (question 6): Given Brooklyn with the property type set to
+  walk-ups, when 2026 is compared with 2023, then deals go from 505 to 577 and
+  the median price per square foot from $426.17 to $406.50, and the verdict
+  reads "partly".
+
 ## Out of scope
 
 The dashboard deliberately does not:
