@@ -221,8 +221,48 @@ them (`test_ac3_...`).
 - **AC-14** (question 2): Given Midtown West, where deals are 13 in both years,
   when its label is set, then it shows no label.
 
+**Screen 3: Property mix**
+
+- **AC-15** (question 7): Given all boroughs, when January-September 2026 is
+  compared with 2025, then median price per square foot and deals are:
+  walk-ups $359.60 to $375.23 (+4.3%) and 1,125 to 1,235 (+9.8%); elevator
+  buildings $151.20 to $156.43 (+3.5%) and 142 to 187 (+31.7%); offices
+  $443.31 to $494.86 (+11.6%) and 165 to 183 (+10.9%); warehouses $443.83 to
+  $476.98 (+7.5%) and 87 to 132 (+51.7%); vacant land $217.30 to $255.88 per
+  lot square foot (+17.8%) and 460 to 394 (-14.3%).
+- **AC-16** (question 8): Given those figures, when directions are shown, then
+  walk-ups, elevator buildings, offices and warehouses read "heating" and
+  vacant land reads "price up on falling deals".
+- **AC-17** (question 9): Given January-September of each year, when shares
+  are shown, then walk-ups are 59.4% / 55.0% / 56.8% / 58.0%, vacant land
+  22.7% / 25.6% / 23.2% / 18.5% and elevator buildings 5.0% / 6.3% / 7.2% /
+  8.8% for 2023 / 2024 / 2025 / 2026, and each year's five shares add up to
+  100% (to the nearest 0.1%).
+
+**Screen 4: Best value**
+
+- **AC-18** (question 10): Given Brooklyn and walk-ups for January-September
+  2026, when neighborhoods are ranked by square feet per $1 million, then 20
+  neighborhoods qualify, Crown Heights is first at 4,084 square feet
+  ($244.84 per square foot) and Carroll Gardens is last at 804 ($1,243.37).
+- **AC-19** (question 11): Given Crown Heights walk-ups, when compared with the
+  Brooklyn walk-up median of $406.50 (577 deals), then the gap is -39.8%.
+- **AC-20** (question 12): Given Crown Heights walk-ups, when yearly figures
+  show, then the median price per square foot is $339.09 / $231.11 / $313.95
+  / $244.84 for 2023 / 2024 / 2025 / 2026, on 35 / 25 / 29 / 38 deals.
+
 ## Out of scope
 
-Anything not needed for the buying decision.
+The dashboard deliberately does not:
 
-Stated limit: The sales data cannot show rents or returns. The dashboard says so up front.
+- Show rents, returns, yields or financing. The sales data cannot support
+  them, and the dashboard says so.
+- Include condo, co-op or other unit sales, or any sale under $10,000.
+- Cover other property types: one-, two- and three-family homes, stores,
+  hotels, factories and the like. Only the five types in the brief.
+- Forecast or predict 2027 prices or volumes; it shows what has happened.
+- Look up individual properties, addresses or deals.
+- Show months or seasons, or let the reader pick a year or date range. Every
+  comparison is January-September.
+- Cover sales before 1 Jan 2023 or after 30 Sep 2026.
+- Take uploaded data or typed queries.
