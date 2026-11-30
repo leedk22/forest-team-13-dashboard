@@ -4,9 +4,13 @@ Source: `briefs/stakeholder-email.md`. Database: `cornerstone`.
 
 ## Stakeholder and decision
 
-_To be confirmed in step 1._ Draft: the Head of Acquisitions sets the 2027
-buying budget at the January investment committee. The dashboard shows where
-in the five boroughs, and in which property types, to put the money.
+**Reader:** the Head of Acquisitions (name not given in the brief), who uses
+the dashboard on their own before the January investment committee.
+
+**Decision:** where to buy in 2027: which parts of the five boroughs and which
+property types get the acquisition budget. The dashboard gives them a case
+built on sales numbers, so the committee is not left with broker pitches and a
+gut feeling.
 
 ## Framed questions
 
