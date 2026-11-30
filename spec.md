@@ -68,6 +68,7 @@ For multi-property deals, space is the total across every property in the deal.
 | Metric | Formula | Granularity | Filters | Source |
 |---|---|---|---|---|
 | Deal | One group of sale rows with the same sale date, sale price and borough. Assigned to its first property's neighborhood and property type. | One row per deal | `sale_price >= 10000`; `category_id` in 5, 7, 8, 14, 18, 25, 26 | `sale`: `sale_date`, `sale_price`, `borough_id`, `neighborhood_id`, `category_id` |
+| Price per square foot (deal) | Deal price / sum of `gross_sq_ft` across the deal's rows; for vacant land (categories 5, 26) / sum of `land_sq_ft`, labeled per lot square foot. A deal with any row missing its area is left out of this metric only. | One row per deal | Deals as defined above | `sale`: `sale_price`, `gross_sq_ft`, `land_sq_ft` |
 
 _Carried over from the first draft, to be folded into the table above once
 every metric is defined:_
