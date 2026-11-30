@@ -14,20 +14,23 @@ gut feeling.
 
 ## Framed questions
 
-1. **Which neighborhoods are heating up or cooling off?** Show price movement
-   and the number of closed deals side by side. A neighborhood gets a
-   "heating" or "cooling" label only with at least **10 deals** in the
-   period being compared, in each of the two periods (about 88 of 220
-   neighborhoods qualify for 2026).
-2. **Has the market bounced back since 2023?** Show sales by year. The
-   current year is compared only with the same months of earlier years. The
-   data ends 30 Sep 2026, so every year is compared on **January to
-   September**.
-3. **Which property types are gaining or losing buyer demand?** Walk-ups,
-   elevator buildings, offices, warehouses, vacant land (see the category
-   mapping below).
-4. **Once a location is chosen, where does each dollar buy the most space?**
-   Price per square foot.
+Every year is compared on January to September, because the data ends on
+30 Sep 2026.
+
+**Brief question A: which neighborhoods are heating up and which are cooling
+off?**
+
+1. For each neighborhood, how did the median price per square foot and the
+   number of closed deals in January-September 2026 change compared with
+   January-September 2025?
+2. Which neighborhoods are heating (price and deals both up) and which are
+   cooling (both down), counting only neighborhoods with at least 10 deals in
+   each period?
+3. Which neighborhoods show a price rise on falling deal counts?
+
+_Brief questions B (has the market bounced back since 2023), C (which property
+types are gaining or losing demand) and D (where do dollars buy the most
+space) are still to be framed._
 
 ## Metric definitions
 
