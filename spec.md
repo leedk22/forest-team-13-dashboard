@@ -24,15 +24,15 @@ off?**
    number of closed deals in January-September 2026 change compared with
    January-September 2025?
 2. Which neighborhoods are heating (price and deals both up) and which are
-   cooling (both down), counting only neighborhoods with at least 10 deals in
-   each period?
+   cooling (both down), counting only neighborhoods with at least 10 deals, and
+   at least 10 with a price per square foot, in each period?
 3. Which neighborhoods show a price rise on falling deal counts?
 
 **Brief question B: has NYC real estate actually bounced back since 2023?**
 
 4. For each year 2023-2026 (January-September only), how many deals closed,
-   and what was the median price per square foot, across the five property
-   types?
+   and what was the median price per square foot (buildings only), across
+   the five property types?
 5. By borough, how do deal count and median price per square foot in
    January-September 2026 compare with January-September 2023?
 6. For each of the five boroughs, is the 2026 level above or below 2023 on
@@ -55,7 +55,8 @@ the furthest?**
 
 10. Within a chosen borough and property type, which neighborhoods give the
     most space per dollar (square feet per $1 million), counting only
-    neighborhoods with at least 10 deals in January-September 2026?
+    neighborhoods with at least 10 deals with a price per square foot in
+    January-September 2026?
 11. For a chosen neighborhood, how does its price per square foot compare
     with the median of its borough, for the same property type?
 12. For a chosen neighborhood and property type, how has price per square
@@ -75,13 +76,12 @@ For multi-property deals, space is the total across every property in the deal.
 | Direction | From the two Change (%) figures: heating (price up, deals up); cooling (price down, deals down); price up on falling deals; deals up on falling price; no label if either change is "not enough deals" or exactly zero. Used for neighborhoods and property types. | One row per group | Both periods >= 10 deals (price: >= 10 deals with a price per square foot) | Change (%) |
 | Recovery verdict | Per borough, 2026 vs 2023 (1 Jan-30 Sep): recovered (deal count, all five property types, and building median price per square foot both at or above 2023); partly (one); not recovered (neither). "Not enough deals" if either period has fewer than 10 deals. | One row per borough | All five property types together | Change (%) |
 | Share of deals | Property type's deal count / deal count of all five types, for 1 Jan-30 Sep of a year, as a percentage. Types: walk-ups (category_id 7, 14), elevator buildings (8), offices (18), warehouses (25), vacant land (5, 26). Shares for a year sum to 100%. | One row per property type per year | Deals as defined above | Deal count (period) |
-| Square feet per $1 million | 1,000,000 / median price per square foot, for a neighborhood, property type and period. For vacant land, lot square feet. Only groups with at least 10 deals in the period are ranked. | One row per neighborhood and property type | Period = 1 Jan-30 Sep; >= 10 deals | Median price per square foot (period) |
-| Gap vs borough (%) | (neighborhood median price per square foot - borough median price per square foot) / borough median, same property type and period. Negative = cheaper than the borough. | One row per neighborhood and property type | Period = 1 Jan-30 Sep; neighborhood >= 10 deals | Median price per square foot (period) |
+| Square feet per $1 million | 1,000,000 / median price per square foot, for a neighborhood, property type and period. For vacant land, lot square feet. Only groups with at least 10 deals that have a price per square foot in the period are ranked. | One row per neighborhood and property type | Period = 1 Jan-30 Sep; >= 10 deals with a price per square foot | Median price per square foot (period) |
+| Gap vs borough (%) | (neighborhood median price per square foot - borough median price per square foot) / borough median, same property type and period. Negative = cheaper than the borough. | One row per neighborhood and property type | Period = 1 Jan-30 Sep; neighborhood >= 10 deals with a price per square foot | Median price per square foot (period) |
 
-_Carried over from the first draft, to be folded into the table above once
-every metric is defined:_
+### How a real sale is decided
 
-Checked against the `cornerstone` database (299,989 rows, 1 Jan 2023 to
+These rules sit behind the Deal metric above. Checked against the `cornerstone` database (299,989 rows, 1 Jan 2023 to
 30 Sep 2026; one row per property sold).
 
 - **Price test.** A real sale has `sale_price >= 10,000`. About a third of
@@ -121,7 +121,7 @@ Checked against the `cornerstone` database (299,989 rows, 1 Jan 2023 to
   left out of price-per-square-foot only, not out of counts.
 - These rules are stated on screen.
 
-**Open items from the first draft:**
+### Open items and risks
 
 - The same-date, same-price, same-borough rule was tested. Of the 765
   multi-row deals, 701 sit in one neighborhood and 64 (8%) span neighboring
@@ -138,13 +138,13 @@ the four tables below.
 
 | Table | Columns used | Used for |
 |---|---|---|
-| `sale` | `sale_date`, `sale_price`, `borough_id`, `neighborhood_id`, `category_id`, `gross_sq_ft`, `land_sq_ft` | Every metric: deals, price per square foot, counts |
+| `sale` | `sale_date`, `sale_price`, `borough_id`, `neighborhood_id`, `category_id`, `gross_sq_ft`, `land_sq_ft`, `address` | Every metric: deals, price per square foot, counts; `address` only to spot unit sales |
 | `borough` | `borough_id`, `borough_name` | Borough names and the recovery verdict |
 | `neighborhood` | `neighborhood_id`, `borough_id`, `neighborhood_name` | Neighborhood names and filters |
 | `building_class_category` | `category_id`, `category_name` | The five property types |
 
-Not used: `tax_class`, `meta.about`, and the `sale` columns for address, block,
-lot, units, year built, zip code and apartment number.
+Not used: `tax_class`, `meta.about`, and the `sale` columns for block, lot,
+units, year built, zip code and apartment number (empty for in-scope rows).
 
 ## Screens and interactions
 
