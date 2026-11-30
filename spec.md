@@ -205,6 +205,22 @@ them (`test_ac3_...`).
   shows, then Manhattan and Queens read "recovered" and the Bronx, Brooklyn
   and Staten Island read "partly". No borough reads "not recovered".
 
+**Screen 2: Neighborhood momentum**
+
+- **AC-11** (question 1): Given Upper West Side (59-79), when January-September
+  2026 is compared with 2025, then the median price per square foot goes from
+  $566.56 to $930.17 (+64.2%) and deals from 10 to 17 (+70.0%).
+- **AC-12** (question 2): Given all neighborhoods, when labels are applied,
+  then 40 neighborhoods qualify (at least 10 deals, and at least 10 with a
+  price per square foot, in both periods): 19 heating, 7 cooling, 8 deals up
+  on falling price, 5 price up on falling deals, 1 with no label.
+- **AC-13** (question 3): Given those 40, when "price up on falling deals" is
+  shown, then it lists Ridgewood (+32.0% price, -5.1% deals), Astoria (+21.3%,
+  -23.4%), Greenpoint (+19.4%, -23.7%), Sunset Park (+12.5%, -16.1%) and Bedford
+  Stuyvesant (+4.2%, -14.3%).
+- **AC-14** (question 2): Given Midtown West, where deals are 13 in both years,
+  when its label is set, then it shows no label.
+
 ## Out of scope
 
 Anything not needed for the buying decision.
