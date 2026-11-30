@@ -91,9 +91,10 @@ Checked against the `cornerstone` database (299,989 rows, 1 Jan 2023 to
   that each carry the full deal price. Among the rows that pass the two tests
   above, rows with the same sale date, sale price and borough are one deal.
   Group only these rows: a condo or co-op unit that happens to sell at the
-  same price on the same day is not part of the deal. There are 1,871 such
-  rows in 705 multi-row deals (for example, two Manhattan buildings sold
-  together for $75,000,000 on 17 Jun 2026). Counts use deals, not rows.
+  same price on the same day is not part of the deal. There are 2,129 such
+  rows in 801 multi-row deals; 12,044 rows make 10,716 deals in all. For
+  example, two Manhattan buildings sold together for $75,000,000 on 17 Jun
+  2026. Counts use deals, not rows.
 - **Price per square foot.** For a deal, the deal price divided by the sum of
   `gross_sq_ft` across all its rows. Vacant land has no building area, so land
   uses `land_sq_ft` (lot area) and is labeled that way. Rows with no area are
@@ -102,8 +103,8 @@ Checked against the `cornerstone` database (299,989 rows, 1 Jan 2023 to
 
 **Open items from the first draft:**
 
-- The same-date, same-price, same-borough rule was tested. Of the 705
-  multi-row deals, 642 sit in one neighborhood and 63 (9%) span neighboring
+- The same-date, same-price, same-borough rule was tested. Of the 801
+  multi-row deals, 736 sit in one neighborhood and 65 (8%) span neighboring
   neighborhoods, with matching odd prices that point to real portfolio deals.
   A deal is assigned to the neighborhood of its first property for the
   neighborhood views; the Design Lead and Data Lead should confirm this.
