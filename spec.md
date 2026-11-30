@@ -1,10 +1,12 @@
 # Spec: NYC acquisitions dashboard
 
-**Who and what for:** The Head of Acquisitions sets the 2027 buying budget in
-January. The dashboard shows where in the five boroughs, and in which
-property types, to put the money.
-
 Source: `briefs/stakeholder-email.md`. Database: `cornerstone`.
+
+## Stakeholder and decision
+
+_To be confirmed in step 1._ Draft: the Head of Acquisitions sets the 2027
+buying budget at the January investment committee. The dashboard shows where
+in the five boroughs, and in which property types, to put the money.
 
 ## Framed questions
 
@@ -23,7 +25,10 @@ Source: `briefs/stakeholder-email.md`. Database: `cornerstone`.
 4. **Once a location is chosen, where does each dollar buy the most space?**
    Price per square foot.
 
-## What counts as a real sale
+## Metric definitions
+
+_To be written as a table in step 3. Carried over from the first draft, to be
+folded into that table:_
 
 Checked against the `cornerstone` database (299,989 rows, 1 Jan 2023 to
 30 Sep 2026; one row per property sold).
@@ -57,17 +62,27 @@ Checked against the `cornerstone` database (299,989 rows, 1 Jan 2023 to
   left out of price-per-square-foot only, not out of counts.
 - These rules are stated on screen.
 
-## Stated limits
+**Open items from the first draft:**
 
-The sales data cannot show rents or returns. The dashboard says so up front.
+- The same-date, same-price, same-borough rule was tested. Of the 705
+  multi-row deals, 642 sit in one neighborhood and 63 (9%) span neighboring
+  neighborhoods, with matching odd prices that point to real portfolio deals.
+  A deal is assigned to the neighborhood of its first property for the
+  neighborhood views; the Design Lead and Data Lead should confirm this.
+- The $10,000 cutoff and the 10-deal minimum are the Spec Lead's choices, set
+  after reviewing the data; the Data Lead should confirm them.
 
-## Out of scope
+## Data sources
 
-Anything not needed for the buying decision.
+_To be written in step 3._
+
+## Screens and interactions
+
+_To be written in step 4._
 
 ## Acceptance criteria
 
-Each one becomes a test.
+_To be numbered AC-1, AC-2, … in step 5. First-draft criteria, unnumbered:_
 
 - Every figure matches an independent SQL answer.
 - No excluded sale type appears in any figure.
@@ -77,12 +92,8 @@ Each one becomes a test.
 - No sale under $10,000 appears in any figure.
 - Only the categories in the mapping above appear.
 
-## Open items and risks
+## Out of scope
 
-- The same-date, same-price, same-borough rule was tested. Of the 705
-  multi-row deals, 642 sit in one neighborhood and 63 (9%) span neighboring
-  neighborhoods, with matching odd prices that point to real portfolio deals.
-  A deal is assigned to the neighborhood of its first property for the
-  neighborhood views; the Design Lead and Data Lead should confirm this.
-- The $10,000 cutoff and the 10-deal minimum are the Spec Lead's choices, set
-  after reviewing the data; the Data Lead should confirm them.
+Anything not needed for the buying decision.
+
+Stated limit: The sales data cannot show rents or returns. The dashboard says so up front.
