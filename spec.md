@@ -159,15 +159,29 @@ limit that the sales data cannot show rents or returns.
 
 ## Acceptance criteria
 
-_To be numbered AC-1, AC-2, … in step 5. First-draft criteria, unnumbered:_
+Numbered once, in one sequence, and never renumbered. Tests are named after
+them (`test_ac3_...`).
 
-- Every figure matches an independent SQL answer.
-- No excluded sale type appears in any figure.
-- A portfolio deal is counted once.
-- Year comparisons use the same months.
-- No heating/cooling label appears below 10 deals in either period.
-- No sale under $10,000 appears in any figure.
-- Only the categories in the mapping above appear.
+**Rules for every screen**
+
+- **AC-1** (all questions): Given the `sale` table, when deals are built, then
+  only sales of $10,000 or more in category_id 5, 7, 8, 14, 18, 25, 26 appear:
+  12,044 rows grouped into 10,716 deals.
+- **AC-2** (all questions): Given the two Manhattan buildings sold together on
+  17 Jun 2026 for $75,000,000, when deals are counted, then they count as 1
+  deal with 143,101 square feet in total.
+- **AC-3** (all questions): Given any year comparison, when figures are shown,
+  then every year covers 1 Jan to 30 Sep only (2,034 deals in 2023, 2,110 in
+  2024, 2,181 in 2025, 2,256 in 2026).
+- **AC-4** (all questions): Given a group with fewer than 10 deals in either
+  period, when a change is shown, then it reads "not enough deals" and has no
+  direction label.
+- **AC-5** (all questions): Given the 57 deals where a property has no area
+  recorded, when price per square foot is calculated, then they are left out
+  of it but still counted as deals.
+- **AC-6** (all questions): Given any screen, when it loads, then it shows the
+  "How we count a real sale" note and says the data cannot show rents or
+  returns.
 
 ## Out of scope
 
