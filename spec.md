@@ -45,10 +45,12 @@ Checked against the `cornerstone` database (299,989 rows, 1 Jan 2023 to
   | Vacant land | 05 Tax Class 1 Vacant Land; 31 Commercial Vacant Land | 2,021; 647 |
 
 - **One deal, counted once.** A multi-property deal appears as several rows
-  that each carry the full deal price. Rows with the same sale date, sale
-  price and borough are one deal. In these categories, 3,243 rows belong to
-  2,077 multi-row deals (one Manhattan deal in October 2025 has 280 rows at
-  $170,256,052). Counts use deals, not rows.
+  that each carry the full deal price. Among the rows that pass the two tests
+  above, rows with the same sale date, sale price and borough are one deal.
+  Group only these rows: a condo or co-op unit that happens to sell at the
+  same price on the same day is not part of the deal. There are 1,871 such
+  rows in 705 multi-row deals (for example, two Manhattan buildings sold
+  together for $75,000,000 on 17 Jun 2026). Counts use deals, not rows.
 - **Price per square foot.** For a deal, the deal price divided by the sum of
   `gross_sq_ft` across all its rows. Vacant land has no building area, so land
   uses `land_sq_ft` (lot area) and is labeled that way. Rows with no area are
@@ -77,8 +79,10 @@ Each one becomes a test.
 
 ## Open items and risks
 
-- Rows with the same date, price and borough are assumed to be one deal. An
-  unrelated coincidence is possible but should be rare at $10,000 and up;
-  not yet tested.
+- The same-date, same-price, same-borough rule was tested. Of the 705
+  multi-row deals, 642 sit in one neighborhood and 63 (9%) span neighboring
+  neighborhoods, with matching odd prices that point to real portfolio deals.
+  A deal is assigned to the neighborhood of its first property for the
+  neighborhood views; the Design Lead and Data Lead should confirm this.
 - The $10,000 cutoff and the 10-deal minimum are the Spec Lead's choices, set
   after reviewing the data; the Data Lead should confirm them.
