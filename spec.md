@@ -50,8 +50,18 @@ which are quietly losing steam?**
 9. For January-September of each year 2023-2026, what share of all deals does
    each property type account for?
 
-_Brief question D (where do dollars buy the most space) is still to be
-framed._
+**Brief question D: once we narrow down a location, where do our dollars go
+the furthest?**
+
+10. Within a chosen borough and property type, which neighborhoods give the
+    most space per dollar (square feet per $1 million), counting only
+    neighborhoods with at least 10 deals in January-September 2026?
+11. For a chosen neighborhood, how does its price per square foot compare
+    with the median of its borough, for the same property type?
+12. For a chosen neighborhood and property type, how has price per square
+    foot moved each year since 2023?
+
+For multi-property deals, space is the total across every property in the deal.
 
 ## Metric definitions
 
