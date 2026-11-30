@@ -39,8 +39,19 @@ off?**
    both measures? Verdict per borough: recovered (both at or above 2023),
    partly (one), or not recovered (neither).
 
-_Brief questions C (which property types are gaining or losing demand) and D
-(where do dollars buy the most space) are still to be framed._
+**Brief question C: which property types are buyers still paying up for, and
+which are quietly losing steam?**
+
+7. For each of the five property types, how did median price per square foot
+   and deal count in January-September 2026 change compared with
+   January-September 2025? (Vacant land uses price per lot square foot.)
+8. Which property types are gaining (price and deals both up) and which are
+   losing steam (both down)?
+9. For January-September of each year 2023-2026, what share of all deals does
+   each property type account for?
+
+_Brief question D (where do dollars buy the most space) is still to be
+framed._
 
 ## Metric definitions
 
