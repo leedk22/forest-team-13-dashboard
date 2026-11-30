@@ -65,8 +65,12 @@ For multi-property deals, space is the total across every property in the deal.
 
 ## Metric definitions
 
-_To be written as a table in step 3. Carried over from the first draft, to be
-folded into that table:_
+| Metric | Formula | Granularity | Filters | Source |
+|---|---|---|---|---|
+| Deal | One group of sale rows with the same sale date, sale price and borough. Assigned to its first property's neighborhood and property type. | One row per deal | `sale_price >= 10000`; `category_id` in 5, 7, 8, 14, 18, 25, 26 | `sale`: `sale_date`, `sale_price`, `borough_id`, `neighborhood_id`, `category_id` |
+
+_Carried over from the first draft, to be folded into the table above once
+every metric is defined:_
 
 Checked against the `cornerstone` database (299,989 rows, 1 Jan 2023 to
 30 Sep 2026; one row per property sold).
