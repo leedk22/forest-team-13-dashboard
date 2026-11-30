@@ -68,13 +68,13 @@ For multi-property deals, space is the total across every property in the deal.
 
 | Metric | Formula | Granularity | Filters | Source |
 |---|---|---|---|---|
-| Deal | One group of sale rows with the same sale date, sale price and borough. Assigned to its first property's neighborhood and property type. | One row per deal | `sale_price >= 10000`; `category_id` in 5, 7, 8, 14, 18, 25, 26; address has no comma (a comma marks a unit sale) | `sale`: `sale_date`, `sale_price`, `borough_id`, `neighborhood_id`, `category_id` |
+| Deal | One group of sale rows with the same sale date, sale price and borough. Assigned to its first property's neighborhood and property type. | One row per deal | `sale_price >= 10000`; `category_id` in 5, 7, 8, 14, 18, 25, 26; address has no comma (a comma marks a unit sale) | `sale`: `sale_date`, `sale_price`, `borough_id`, `neighborhood_id`, `category_id`, `address` |
 | Price per square foot (deal) | Deal price / sum of `gross_sq_ft` across the deal's rows; for vacant land (categories 5, 26) / sum of `land_sq_ft`, labeled per lot square foot. A deal with any row missing its area is left out of this metric only. | One row per deal | Deals as defined above | `sale`: `sale_price`, `gross_sq_ft`, `land_sq_ft` |
 | Deal count (period) | Number of deals with a sale date in the period. | One row per group (neighborhood, borough or property type) per period | Period = 1 Jan to 30 Sep of a year | Deals |
 | Median price per square foot (period) | Median of the deals' price per square foot in the period. When the group spans property types, buildings only (category_id 7, 8, 14, 18, 25): vacant land is priced per lot square foot, a different measure, so it joins only when the property type filter is vacant land. | One row per group per period | Same period; deals with an area only | Price per square foot (deal) |
 | Change (%) | (this period - comparison period) / comparison period, for deal count and for median price per square foot. Comparison period = same 1 Jan-30 Sep window one year earlier, or 2023 for the recovery questions. Shown as "not enough deals" unless both periods have at least 10 deals; for price, at least 10 deals that have a price per square foot (buildings with a recorded area). | One row per group | Both periods >= 10 deals (price: >= 10 deals with a price per square foot) | Deal count (period); Median price per square foot (period) |
 | Direction | From the two Change (%) figures: heating (price up, deals up); cooling (price down, deals down); price up on falling deals; deals up on falling price; no label if either change is "not enough deals" or exactly zero. Used for neighborhoods and property types. | One row per group | Both periods >= 10 deals (price: >= 10 deals with a price per square foot) | Change (%) |
-| Recovery verdict | Per borough, 2026 vs 2023 (1 Jan-30 Sep): recovered (deal count, all five property types, and building median price per square foot both at or above 2023); partly (one); not recovered (neither). "Not enough deals" if either period has fewer than 10 deals. | One row per borough | All five property types together | Change (%) |
+| Recovery verdict | Per borough, 2026 vs 2023 (1 Jan-30 Sep): recovered (deal count, all five property types, and building median price per square foot both at or above 2023); partly (one); not recovered (neither). "Not enough deals" if either period has fewer than 10 deals (price: fewer than 10 with a price per square foot). With a property type chosen on Screen 1, the verdict uses only that type's deals and its median (vacant land per lot square foot). | One row per borough | All five property types together, or the one chosen | Change (%) |
 | Share of deals | Property type's deal count / deal count of all five types, for 1 Jan-30 Sep of a year, as a percentage. Types: walk-ups (category_id 7, 14), elevator buildings (8), offices (18), warehouses (25), vacant land (5, 26). Shares for a year sum to 100%. | One row per property type per year | Deals as defined above | Deal count (period) |
 | Square feet per $1 million | 1,000,000 / median price per square foot, for a neighborhood, property type and period. For vacant land, lot square feet. Only groups with at least 10 deals that have a price per square foot in the period are ranked. | One row per neighborhood and property type | Period = 1 Jan-30 Sep; >= 10 deals with a price per square foot | Median price per square foot (period) |
 | Gap vs borough (%) | (neighborhood median price per square foot - borough median price per square foot) / borough median, same property type and period. Negative = cheaper than the borough. | One row per neighborhood and property type | Period = 1 Jan-30 Sep; neighborhood >= 10 deals with a price per square foot | Median price per square foot (period) |
@@ -159,7 +159,7 @@ limit that the sales data cannot show rents or returns.
 
 | Screen | Answers questions | Shows | Filters |
 |---|---|---|---|
-| 1. Market recovery | 4, 5, 6 | Deal count and median price per square foot for each year 2023-2026 (Jan-Sep); recovery verdict per borough | Property type (all five, or one) |
+| 1. Market recovery | 4, 5, 6 | Deal count and median price per square foot for each year 2023-2026 (Jan-Sep); recovery verdict per borough | Property type (all five, or one; the verdict follows the choice) |
 | 2. Neighborhood momentum | 1, 2, 3 | Change (%) in median price per square foot and deal count, and the Direction label, for each neighborhood | Borough, property type |
 | 3. Property mix | 7, 8, 9 | Change (%) and Direction for each of the five property types; share of deals by year | Borough |
 | 4. Best value | 10, 11, 12 | Square feet per $1 million by neighborhood; Gap vs borough; median price per square foot by year for a chosen neighborhood and type | Borough, property type, neighborhood |
@@ -171,26 +171,25 @@ them (`test_ac3_...`).
 
 **Rules for every screen**
 
-- **AC-1** (all questions): Given the `sale` table, when deals are built, then
+- **AC-1** (questions 1-12): Given the `sale` table, when deals are built, then
   only sales of $10,000 or more in category_id 5, 7, 8, 14, 18, 25, 26 appear:
   10,969 rows grouped into 9,732 deals, none with a comma in the address.
-- **AC-2** (all questions): Given the two Manhattan buildings sold together on
+- **AC-2** (questions 1-12): Given the two Manhattan buildings sold together on
   17 Jun 2026 for $75,000,000, when deals are counted, then they count as 1
   deal with 143,101 square feet in total.
-- **AC-3** (all questions): Given any year comparison, when figures are shown,
+- **AC-3** (questions 1-12): Given any year comparison, when figures are shown,
   then every year covers 1 Jan to 30 Sep only (1,832 deals in 2023, 1,855 in
   2024, 1,979 in 2025, 2,131 in 2026).
-- **AC-4** (all questions): Given a group with fewer than 10 deals in either
-  period, when a change is shown, then it reads "not enough deals" and has no
-  direction label.
-- **AC-5** (all questions): Given the 55 deals where a property has no area
+- **AC-4** (questions 1-12): Given a group with fewer than 10 deals in either
+  period, or fewer than 10 deals with a price per square foot when the change
+  is in price, when a change is shown, then it reads "not enough deals" and
+  has no direction label.
+- **AC-5** (questions 1-12): Given the 55 deals where a property has no area
   recorded, when price per square foot is calculated, then they are left out
   of it but still counted as deals.
-- **AC-6** (all questions): Given any screen, when it loads, then it shows the
+- **AC-6** (questions 1-12): Given any screen, when it loads, then it shows the
   "How we count a real sale" note and says the data cannot show rents or
   returns.
-- **AC-10** (all questions): Given the 1,075 sales with a comma in the
-  address, when deals are built, then none of them appears in any figure.
 
 **Screen 1: Market recovery**
 
@@ -204,6 +203,11 @@ them (`test_ac3_...`).
 - **AC-9** (question 6): Given the five boroughs, when the recovery verdict
   shows, then Manhattan and Queens read "recovered" and the Bronx, Brooklyn
   and Staten Island read "partly". No borough reads "not recovered".
+
+**Rule for every screen (continued)**
+
+- **AC-10** (questions 1-12): Given the 1,075 sales with a comma in the
+  address, when deals are built, then none of them appears in any figure.
 
 **Screen 2: Neighborhood momentum**
 
