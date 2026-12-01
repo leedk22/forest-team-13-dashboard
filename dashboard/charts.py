@@ -120,6 +120,37 @@ def trend_line(df: pd.DataFrame, date: str, value: str, kind: str = "money") -> 
     return _house(fig, height=320)
 
 
+def share_pie(df: pd.DataFrame, label: str, value: str) -> go.Figure:
+    """Shares of a whole as a pie, every slice labeled with its percentage.
+
+    A deliberate exception to the no-pie rule (design.md, "Choosing a chart"),
+    used only for the share of deals by property type. value holds fractions
+    that add to 1 (0.123 is 12.3%). The largest slice gets the accent color;
+    the rest step through neutrals.
+    """
+    data = df.sort_values(value, ascending=False).reset_index(drop=True)
+    greys = ["#8E959C", "#B4BAC1", "#CDD1D6", "#E1E4E8", "#EEF0F2"]
+    colors = [ACCENT] + [greys[min(i, len(greys) - 1)] for i in range(len(data) - 1)]
+    fig = go.Figure(
+        go.Pie(
+            labels=data[label],
+            values=data[value],
+            sort=False,
+            marker={"colors": colors, "line": {"color": "white", "width": 2}},
+            texttemplate="%{label}<br>%{percent:.1%}",
+            textposition="outside",
+            hovertemplate="%{label}: %{percent:.1%}<extra></extra>",
+        )
+    )
+    return _house(fig, height=360)
+
+
+def verdict_row(items: list[tuple[str, str]]) -> None:
+    """A row of word tiles: (label, verdict), such as ("Queens", "Recovered")."""
+    for column, (name, verdict) in zip(st.columns(len(items)), items):
+        column.metric(name, verdict)
+
+
 def show(fig: go.Figure) -> None:
     """Put a chart on the page, full width, without the toolbar."""
     st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
