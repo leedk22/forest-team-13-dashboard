@@ -76,6 +76,7 @@ For multi-property deals, space is the total across every property in the deal.
 | Direction | From the two Change (%) figures: heating (price up, deals up); cooling (price down, deals down); price up on falling deals; deals up on falling price; no label if either change is "not enough deals" or exactly zero. Used for neighborhoods and property types. | One row per group | Both periods >= 10 deals (price: >= 10 deals with a price per square foot) | Change (%) |
 | Recovery verdict | Per borough, 2026 vs 2023 (1 Jan-30 Sep): recovered (deal count, all five property types, and building median price per square foot both at or above 2023); partly (one); not recovered (neither). "Not enough deals" if either period has fewer than 10 deals (price: fewer than 10 with a price per square foot). With a property type chosen on Screen 1, the verdict uses only that type's deals and its median (vacant land per lot square foot). | One row per borough | All five property types together, or the one chosen | Change (%) |
 | Share of deals | Property type's deal count / deal count of all five types, for 1 Jan-30 Sep of a year, as a percentage. Types: walk-ups (category_id 7, 14), elevator buildings (8), offices (18), warehouses (25), vacant land (5, 26). Shares for a year sum to 100%. | One row per property type per year | Deals as defined above | Deal count (period) |
+| Change in share (points) | Share of deals in the chosen year minus share of deals in the comparison year, same property type, in percentage points (walk-ups: 58.0% in 2026 minus 56.8% in 2025 is +1.2 points). Shown only when a comparison year is chosen. | One row per property type | Both years 1 Jan-30 Sep; deals as defined above | Share of deals |
 | Square feet per $1 million | 1,000,000 / median price per square foot, for a neighborhood, property type and period. For vacant land, lot square feet. Only groups with at least 10 deals that have a price per square foot in the period are ranked. | One row per neighborhood and property type | Period = 1 Jan-30 Sep; >= 10 deals with a price per square foot | Median price per square foot (period) |
 | Gap vs borough (%) | (neighborhood median price per square foot - borough median price per square foot) / borough median, same property type and period. Negative = cheaper than the borough. | One row per neighborhood and property type | Period = 1 Jan-30 Sep; neighborhood >= 10 deals with a price per square foot | Median price per square foot (period) |
 
@@ -150,8 +151,9 @@ units, year built, zip code and apartment number (empty for in-scope rows).
 
 Four screens, in the order the stakeholder reads them. Filters are dropdowns
 that pass a value to the query; there is no free-text box. Year is not a
-filter: every comparison is January-September across years, so periods are
-always the same length.
+filter, except for the share-of-deals pie on Screen 3 (question 9): every
+comparison is January-September across years, so periods are always the same
+length. The Spec Lead approved the Year dropdown on that pie (default 2026) and a Compare with dropdown that shows each type's change in share against another year, in percentage points.
 
 Every screen carries a short "How we count a real sale" note (price of at
 least $10,000, whole buildings and land only, one deal counted once) and the
@@ -161,7 +163,7 @@ limit that the sales data cannot show rents or returns.
 |---|---|---|---|
 | 1. Market recovery | 4, 5, 6 | Deal count and median price per square foot for each year 2023-2026 (Jan-Sep); recovery verdict per borough | Property type (all five, or one; the verdict follows the choice) |
 | 2. Neighborhood momentum | 1, 2, 3 | Change (%) in median price per square foot and deal count, and the Direction label, for each neighborhood | Borough, property type |
-| 3. Property mix | 7, 8, 9 | Change (%) and Direction for each of the five property types; share of deals by year | Borough |
+| 3. Property mix | 7, 8, 9 | Change (%) and Direction for each of the five property types; share of deals for the chosen year (pie) | Borough; on the pie only: Year (2023-2026, default 2026) and Compare with (None or another year, default None) |
 | 4. Best value | 10, 11, 12 | Square feet per $1 million by neighborhood; Gap vs borough; median price per square foot by year for a chosen neighborhood and type | Borough, property type, neighborhood |
 
 ## Acceptance criteria

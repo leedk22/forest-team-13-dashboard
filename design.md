@@ -12,8 +12,115 @@ dashboard is finished, the team makes the look its own in Make it yours
 
 ## Screens
 
-<One text wireframe per screen, with the framed question each section
-answers and the chart chosen for it. Drawn with `/dashkit:design`.>
+| # | Question | Chart | Tiles / notes |
+|---|---|---|---|
+| 1 | Neighborhood change, 2026 vs 2025, in price and deals | Table, sortable, with Direction label | Screen 2 tiles: neighborhoods heating, cooling, and with enough deals |
+| 2 | Heating or cooling neighborhoods | Ranked bars of price change %, Direction label on each | |
+| 3 | Price up on falling deals | Same table as question 1, filtered to that label | |
+| 4 | Deals and median price per sq ft by year, 2023-2026 | Two line charts (deals; price) | Screen 1 tiles: 2026 deals and change vs 2023; 2026 median price per sq ft and change vs 2023 |
+| 5 | Each borough, 2026 vs 2023 | Table with recovery verdict column | |
+| 6 | Recovered, partly or not recovered | Five verdict tiles above the question 5 table | |
+| 7 | Property type change in price and deals | Ranked bars of price change % | Screen 3 tiles: types gaining, types losing, largest share |
+| 8 | Gaining or losing steam | Direction label on the question 7 bars | |
+| 9 | Share of deals by type | Pie with labeled percentages; Year dropdown (2023-2026, default 2026); Compare with dropdown (None or another year) adds a change in points to each slice label and a change table | Year dropdown approved by the Spec Lead; breaks the no-pie rule on purpose |
+| 10 | Most space per dollar | Ranked bars of sq ft per $1 million | Screen 4 tiles: best neighborhood's sq ft per $1 million, borough median price per sq ft, gap vs borough |
+| 11 | Chosen neighborhood vs its borough | Tile with the gap % | |
+| 12 | Price per sq ft each year, chosen neighborhood | Line chart | |
+
+Every screen opens with a takeaway sentence computed from the data, then the
+tiles, then one section per question. Every screen ends with the note "How we
+count a real sale" (price of at least $10,000, whole buildings and land only,
+one deal counted once) and the limit that the sales data cannot show rents or
+returns. All periods are January to September.
+
+### Screen 1: Market recovery
+
+```
+SIDEBAR            MAIN
+Property type      Takeaway: "Manhattan and Brooklyn are back above 2023;
+ [All types v]       the Bronx is not" (computed)
+                   [Mockup warning, until the mockup is removed]
+                   TILES
+                   [2026 deals] [vs 2023] [2026 median $/sq ft] [vs 2023]
+
+                   Section: Is the market back? (question 6)
+                   [Manhattan] [Brooklyn] [Queens] [Bronx] [Staten Island]
+                   five verdict tiles: recovered / partly / not recovered
+
+                   Section: Deals by year (question 4)  - line chart
+                   2023 ---- 2024 ---- 2025 ---- 2026   (deal count)
+
+                   Section: Price by year (question 4)  - line chart
+                   2023 ---- 2024 ---- 2025 ---- 2026   (median $/sq ft)
+
+                   Section: Each borough, 2026 vs 2023 (question 5) - table
+                   Borough | Deals 2023 | Deals 2026 | Change | $/sq ft 2023 |
+                   $/sq ft 2026 | Change | Verdict
+```
+
+### Screen 2: Neighborhood momentum
+
+```
+SIDEBAR            MAIN
+Borough            Takeaway: "N neighborhoods are heating, N cooling"
+ [All v]           TILES
+Property type      [Heating] [Cooling] [Neighborhoods with enough deals]
+ [All types v]
+                   Section: Who is heating, who is cooling (question 2)
+                   ranked bars of price change %, Direction label on each
+                   Astoria        ########## +18%  heating
+                   ...
+                   Bronx Hub      ####       -9%   cooling
+
+                   Section: Every neighborhood (questions 1 and 3) - table
+                   Neighborhood | Price change | Deal change | Direction
+                   sortable; filter to "price up on falling deals" to answer
+                   question 3. "Not enough deals" where fewer than 10.
+```
+
+### Screen 3: Property mix
+
+```
+SIDEBAR            MAIN
+Borough            Takeaway: "Four of five property types are heating"
+ [All v]           TILES
+                   [Types gaining] [Types losing steam] [Largest share]
+
+                   Section: What buyers pay up for (questions 7 and 8)
+                   ranked bars of price change %, Direction label on each
+                   Offices        ########## +11.6%  heating
+                   ...
+                   Vacant land    #######    +17.8%  price up, deals down
+
+                   Section: Mix of deals (question 9)  - pie
+                   Year [2026 v]  (dropdown on the pie only)
+                   Compare with [None v]  (dropdown on the pie only)
+                   pie of the five types, each slice labeled with its %,
+                   plus "▲ 2.6 pts" / "▼ 1.1 pts" ("– 0.0 pts" if unchanged) when a year is compared
+                   table: type | other year | this year | change in points
+```
+
+### Screen 4: Best value
+
+```
+SIDEBAR            MAIN
+Borough            Takeaway: "In [borough], [neighborhood] buys the most
+ [Brooklyn v]        space per $1 million"
+Property type      TILES
+ [Walk-ups v]      [Best sq ft per $1M] [Borough median $/sq ft] [Gap vs
+Neighborhood         borough, chosen neighborhood]
+ [Bushwick v]
+                   Section: Most space per dollar (question 10)
+                   ranked bars of sq ft per $1 million, neighborhoods with
+                   at least 10 deals
+
+                   Section: Chosen neighborhood vs its borough (question 11)
+                   tile: gap % (negative = cheaper than the borough)
+
+                   Section: Price per sq ft by year (question 12) - line
+                   2023 ---- 2024 ---- 2025 ---- 2026
+```
+
 
 ---
 
@@ -51,6 +158,7 @@ change, with this file updated in the same commit.
 | Change over time | A line | `charts.trend_line` |
 | Shares of a whole (up to five parts) | Horizontal bars of percentages, not a pie | `charts.ranked_bar(kind="percent")` |
 | Exact values someone will look up | A table | `st.dataframe` |
+| Share of deals by property type for a chosen year (Screen 3, question 9 only) | Pie with labeled percentages and a Year dropdown | `charts.share_pie` (new) |
 
 Anything else (a distribution, two measures against each other): agree on
 the chart with the team before building it, and add a row here.
