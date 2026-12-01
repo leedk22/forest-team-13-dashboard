@@ -12,8 +12,22 @@ dashboard is finished, the team makes the look its own in Make it yours
 
 ## Screens
 
-<One text wireframe per screen, with the framed question each section
-answers and the chart chosen for it. Drawn with `/dashkit:design`.>
+| # | Question | Chart | Tiles / notes |
+|---|---|---|---|
+| 1 | Neighborhood change, 2026 vs 2025, in price and deals | Table, sortable, with Direction label | Screen 2 tiles: neighborhoods heating, cooling, and with enough deals |
+| 2 | Heating or cooling neighborhoods | Ranked bars of price change %, Direction label on each | |
+| 3 | Price up on falling deals | Same table as question 1, filtered to that label | |
+| 4 | Deals and median price per sq ft by year, 2023-2026 | Two line charts (deals; price) | Screen 1 tiles: 2026 deals and change vs 2023; 2026 median price per sq ft and change vs 2023 |
+| 5 | Each borough, 2026 vs 2023 | Table with recovery verdict column | |
+| 6 | Recovered, partly or not recovered | Five verdict tiles above the question 5 table | |
+| 7 | Property type change in price and deals | Ranked bars of price change % | Screen 3 tiles: types gaining, types losing, largest share |
+| 8 | Gaining or losing steam | Direction label on the question 7 bars | |
+| 9 | Share of deals by type | Pie with labeled percentages; Year dropdown (2023-2026, default 2026) | Year dropdown approved by the Spec Lead; breaks the no-pie rule on purpose |
+| 10 | Most space per dollar | Ranked bars of sq ft per $1 million | Screen 4 tiles: best neighborhood's sq ft per $1 million, borough median price per sq ft, gap vs borough |
+| 11 | Chosen neighborhood vs its borough | Tile with the gap % | |
+| 12 | Price per sq ft each year, chosen neighborhood | Line chart | |
+
+<Wireframes: one per screen, drawn in the next step.>
 
 ---
 
@@ -51,6 +65,7 @@ change, with this file updated in the same commit.
 | Change over time | A line | `charts.trend_line` |
 | Shares of a whole (up to five parts) | Horizontal bars of percentages, not a pie | `charts.ranked_bar(kind="percent")` |
 | Exact values someone will look up | A table | `st.dataframe` |
+| Share of deals by property type for a chosen year (Screen 3, question 9 only) | Pie with labeled percentages and a Year dropdown | `charts.share_pie` (new) |
 
 Anything else (a distribution, two measures against each other): agree on
 the chart with the team before building it, and add a row here.
