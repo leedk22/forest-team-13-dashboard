@@ -164,10 +164,32 @@ def screen_three() -> None:
         "2025": [0.568, 0.072, 0.083, 0.045, 0.232],
         "2026": [0.580, 0.088, 0.086, 0.061, 0.185],
     }
-    year = st.selectbox("Year", YEARS, index=3)
-    charts.headline(f"Walk-ups are {shares[year][0]:.1%} of deals in {year}",
-                    f"Share of deals by property type, {PERIOD}.")
-    charts.show(charts.share_pie(pd.DataFrame({"Type": TYPES, "Share": shares[year]}), "Type", "Share"))
+    year_col, compare_col = st.columns(2)
+    year = year_col.selectbox("Year", YEARS, index=3)
+    other = compare_col.selectbox("Compare with", ["None"] + [y for y in YEARS if y != year])
+    now = pd.DataFrame({"Type": TYPES, "Share": shares[year]})
+    if other == "None":
+        charts.headline(f"Walk-ups are {shares[year][0]:.1%} of deals in {year}",
+                        f"Share of deals by property type, {PERIOD}.")
+        charts.show(charts.share_pie(now, "Type", "Share"))
+    else:
+        now["Change"] = [a - b for a, b in zip(shares[year], shares[other])]
+        walk = now.loc[0, "Change"] * 100
+        charts.headline(
+            f"Walk-ups are {shares[year][0]:.1%} of deals in {year}, "
+            f"{'up' if walk >= 0 else 'down'} {abs(walk):.1f} points from {other}",
+            f"Share of deals by property type, {PERIOD}. Arrows show the change in points against {other}.",
+        )
+        charts.show(charts.share_pie(now, "Type", "Share", change="Change"))
+        st.dataframe(
+            pd.DataFrame({
+                "Property type": TYPES,
+                other: [f"{v:.1%}" for v in shares[other]],
+                year: [f"{v:.1%}" for v in shares[year]],
+                "Change": [f"{'▲' if c >= 0 else '▼'} {abs(c) * 100:.1f} pts" for c in now["Change"]],
+            }),
+            hide_index=True, width="stretch",
+        )
 
 
 def screen_four() -> None:

@@ -22,7 +22,7 @@ dashboard is finished, the team makes the look its own in Make it yours
 | 6 | Recovered, partly or not recovered | Five verdict tiles above the question 5 table | |
 | 7 | Property type change in price and deals | Ranked bars of price change % | Screen 3 tiles: types gaining, types losing, largest share |
 | 8 | Gaining or losing steam | Direction label on the question 7 bars | |
-| 9 | Share of deals by type | Pie with labeled percentages; Year dropdown (2023-2026, default 2026) | Year dropdown approved by the Spec Lead; breaks the no-pie rule on purpose |
+| 9 | Share of deals by type | Pie with labeled percentages; Year dropdown (2023-2026, default 2026); Compare with dropdown (None or another year) adds a change in points to each slice label and a change table | Year dropdown approved by the Spec Lead; breaks the no-pie rule on purpose |
 | 10 | Most space per dollar | Ranked bars of sq ft per $1 million | Screen 4 tiles: best neighborhood's sq ft per $1 million, borough median price per sq ft, gap vs borough |
 | 11 | Chosen neighborhood vs its borough | Tile with the gap % | |
 | 12 | Price per sq ft each year, chosen neighborhood | Line chart | |
@@ -94,7 +94,10 @@ Borough            Takeaway: "Four of five property types are heating"
 
                    Section: Mix of deals (question 9)  - pie
                    Year [2026 v]  (dropdown on the pie only)
-                   pie of the five types, each slice labeled with its %
+                   Compare with [None v]  (dropdown on the pie only)
+                   pie of the five types, each slice labeled with its %,
+                   plus "▲ 2.6 pts" / "▼ 1.1 pts" when a year is compared
+                   table: type | other year | this year | change in points
 ```
 
 ### Screen 4: Best value

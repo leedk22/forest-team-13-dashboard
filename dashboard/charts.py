@@ -120,20 +120,30 @@ def trend_line(df: pd.DataFrame, date: str, value: str, kind: str = "money") -> 
     return _house(fig, height=320)
 
 
-def share_pie(df: pd.DataFrame, label: str, value: str) -> go.Figure:
+def share_pie(
+    df: pd.DataFrame, label: str, value: str, change: str | None = None
+) -> go.Figure:
     """Shares of a whole as a pie, every slice labeled with its percentage.
 
     A deliberate exception to the no-pie rule (design.md, "Choosing a chart"),
     used only for the share of deals by property type. value holds fractions
     that add to 1 (0.123 is 12.3%). The largest slice gets the accent color;
-    the rest step through neutrals.
+    the rest step through neutrals. change, if given, names a column of share
+    changes in fractions (0.026 is 2.6 points); each slice label then adds
+    "▲ 2.6 pts" or "▼ 1.1 pts".
     """
     data = df.sort_values(value, ascending=False).reset_index(drop=True)
+    names = data[label]
+    if change is not None:
+        names = [
+            f"{n} ({'▲' if c >= 0 else '▼'} {abs(c) * 100:.1f} pts)"
+            for n, c in zip(data[label], data[change])
+        ]
     greys = ["#8E959C", "#B4BAC1", "#CDD1D6", "#E1E4E8", "#EEF0F2"]
     colors = [ACCENT] + [greys[min(i, len(greys) - 1)] for i in range(len(data) - 1)]
     fig = go.Figure(
         go.Pie(
-            labels=data[label],
+            labels=names,
             values=data[value],
             sort=False,
             marker={"colors": colors, "line": {"color": "white", "width": 2}},
