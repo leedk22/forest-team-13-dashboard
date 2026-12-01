@@ -27,7 +27,97 @@ dashboard is finished, the team makes the look its own in Make it yours
 | 11 | Chosen neighborhood vs its borough | Tile with the gap % | |
 | 12 | Price per sq ft each year, chosen neighborhood | Line chart | |
 
-<Wireframes: one per screen, drawn in the next step.>
+Every screen opens with a takeaway sentence computed from the data, then the
+tiles, then one section per question. Every screen ends with the note "How we
+count a real sale" (price of at least $10,000, whole buildings and land only,
+one deal counted once) and the limit that the sales data cannot show rents or
+returns. All periods are January to September.
+
+### Screen 1: Market recovery
+
+```
+SIDEBAR            MAIN
+Property type      Takeaway: "Manhattan and Brooklyn are back above 2023;
+ [All types v]       the Bronx is not" (computed)
+                   [Mockup warning, until the mockup is removed]
+                   TILES
+                   [2026 deals] [vs 2023] [2026 median $/sq ft] [vs 2023]
+
+                   Section: Is the market back? (question 6)
+                   [Manhattan] [Brooklyn] [Queens] [Bronx] [Staten Island]
+                   five verdict tiles: recovered / partly / not recovered
+
+                   Section: Deals by year (question 4)  - line chart
+                   2023 ---- 2024 ---- 2025 ---- 2026   (deal count)
+
+                   Section: Price by year (question 4)  - line chart
+                   2023 ---- 2024 ---- 2025 ---- 2026   (median $/sq ft)
+
+                   Section: Each borough, 2026 vs 2023 (question 5) - table
+                   Borough | Deals 2023 | Deals 2026 | Change | $/sq ft 2023 |
+                   $/sq ft 2026 | Change | Verdict
+```
+
+### Screen 2: Neighborhood momentum
+
+```
+SIDEBAR            MAIN
+Borough            Takeaway: "N neighborhoods are heating, N cooling"
+ [All v]           TILES
+Property type      [Heating] [Cooling] [Neighborhoods with enough deals]
+ [All types v]
+                   Section: Who is heating, who is cooling (question 2)
+                   ranked bars of price change %, Direction label on each
+                   Astoria        ########## +18%  heating
+                   ...
+                   Bronx Hub      ####       -9%   cooling
+
+                   Section: Every neighborhood (questions 1 and 3) - table
+                   Neighborhood | Price change | Deal change | Direction
+                   sortable; filter to "price up on falling deals" to answer
+                   question 3. "Not enough deals" where fewer than 10.
+```
+
+### Screen 3: Property mix
+
+```
+SIDEBAR            MAIN
+Borough            Takeaway: "Four of five property types are heating"
+ [All v]           TILES
+                   [Types gaining] [Types losing steam] [Largest share]
+
+                   Section: What buyers pay up for (questions 7 and 8)
+                   ranked bars of price change %, Direction label on each
+                   Offices        ########## +11.6%  heating
+                   ...
+                   Vacant land    #######    +17.8%  price up, deals down
+
+                   Section: Mix of deals (question 9)  - pie
+                   Year [2026 v]  (dropdown on the pie only)
+                   pie of the five types, each slice labeled with its %
+```
+
+### Screen 4: Best value
+
+```
+SIDEBAR            MAIN
+Borough            Takeaway: "In [borough], [neighborhood] buys the most
+ [Brooklyn v]        space per $1 million"
+Property type      TILES
+ [Walk-ups v]      [Best sq ft per $1M] [Borough median $/sq ft] [Gap vs
+Neighborhood         borough, chosen neighborhood]
+ [Bushwick v]
+                   Section: Most space per dollar (question 10)
+                   ranked bars of sq ft per $1 million, neighborhoods with
+                   at least 10 deals
+
+                   Section: Chosen neighborhood vs its borough (question 11)
+                   tile: gap % (negative = cheaper than the borough)
+
+                   Section: Price per sq ft by year (question 12) - line
+                   2023 ---- 2024 ---- 2025 ---- 2026
+```
+
 
 ---
 
