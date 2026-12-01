@@ -150,8 +150,9 @@ units, year built, zip code and apartment number (empty for in-scope rows).
 
 Four screens, in the order the stakeholder reads them. Filters are dropdowns
 that pass a value to the query; there is no free-text box. Year is not a
-filter: every comparison is January-September across years, so periods are
-always the same length.
+filter, except for the share-of-deals pie on Screen 3 (question 9): every
+comparison is January-September across years, so periods are always the same
+length. The Spec Lead approved the Year dropdown on that pie (default 2026).
 
 Every screen carries a short "How we count a real sale" note (price of at
 least $10,000, whole buildings and land only, one deal counted once) and the
@@ -161,7 +162,7 @@ limit that the sales data cannot show rents or returns.
 |---|---|---|---|
 | 1. Market recovery | 4, 5, 6 | Deal count and median price per square foot for each year 2023-2026 (Jan-Sep); recovery verdict per borough | Property type (all five, or one; the verdict follows the choice) |
 | 2. Neighborhood momentum | 1, 2, 3 | Change (%) in median price per square foot and deal count, and the Direction label, for each neighborhood | Borough, property type |
-| 3. Property mix | 7, 8, 9 | Change (%) and Direction for each of the five property types; share of deals by year | Borough |
+| 3. Property mix | 7, 8, 9 | Change (%) and Direction for each of the five property types; share of deals for the chosen year (pie) | Borough, Year (pie only; 2023-2026, default 2026) |
 | 4. Best value | 10, 11, 12 | Square feet per $1 million by neighborhood; Gap vs borough; median price per square foot by year for a chosen neighborhood and type | Borough, property type, neighborhood |
 
 ## Acceptance criteria
