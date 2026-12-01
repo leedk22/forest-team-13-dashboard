@@ -120,6 +120,17 @@ def trend_line(df: pd.DataFrame, date: str, value: str, kind: str = "money") -> 
     return _house(fig, height=320)
 
 
+def points(change: float) -> str:
+    """A change in share as arrow and points: "▲ 2.6 pts", "▼ 1.1 pts".
+
+    A change that rounds to zero gets a neutral dash, not an arrow.
+    """
+    pts = round(change * 100, 1)
+    if pts == 0:
+        return "\u2013 0.0 pts"
+    return f"{'▲' if pts > 0 else '▼'} {abs(pts):.1f} pts"
+
+
 def share_pie(
     df: pd.DataFrame, label: str, value: str, change: str | None = None
 ) -> go.Figure:
@@ -130,13 +141,13 @@ def share_pie(
     that add to 1 (0.123 is 12.3%). The largest slice gets the accent color;
     the rest step through neutrals. change, if given, names a column of share
     changes in fractions (0.026 is 2.6 points); each slice label then adds
-    "▲ 2.6 pts" or "▼ 1.1 pts".
+    "▲ 2.6 pts", "▼ 1.1 pts" or, when unchanged, "– 0.0 pts".
     """
     data = df.sort_values(value, ascending=False).reset_index(drop=True)
     names = data[label]
     if change is not None:
         names = [
-            f"{n} ({'▲' if c >= 0 else '▼'} {abs(c) * 100:.1f} pts)"
+            f"{n} ({points(c)})"
             for n, c in zip(data[label], data[change])
         ]
     greys = ["#8E959C", "#B4BAC1", "#CDD1D6", "#E1E4E8", "#EEF0F2"]

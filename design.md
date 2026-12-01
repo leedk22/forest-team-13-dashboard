@@ -96,7 +96,7 @@ Borough            Takeaway: "Four of five property types are heating"
                    Year [2026 v]  (dropdown on the pie only)
                    Compare with [None v]  (dropdown on the pie only)
                    pie of the five types, each slice labeled with its %,
-                   plus "▲ 2.6 pts" / "▼ 1.1 pts" when a year is compared
+                   plus "▲ 2.6 pts" / "▼ 1.1 pts" ("– 0.0 pts" if unchanged) when a year is compared
                    table: type | other year | this year | change in points
 ```
 
