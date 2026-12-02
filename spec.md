@@ -145,9 +145,12 @@ Confirmed by the Data Lead against the `cornerstone` database:
   whole-building area. A few comma rows may be real buildings; the rule can drop
   a small number of real deals.
 
-Still open: AC-12's counts (40 qualifying; 19 heating, 7 cooling, 8, 5, 1) were
-not reproduced exactly under the lowest-`sale_id` rule (41; 18, 6, 8, 6, 3). The
-Spec Lead settles the figures when the reconciliation tests are written.
+Settled: AC-12's earlier counts (40 qualifying; 19 heating, 7 cooling, 8, 5,
+1) did not follow the definitions above. Recomputed independently by the Data
+Lead and the Spec Lead under the lowest-`sale_id` rule, they are 41; 18, 6, 8,
+6, 3, and AC-12 and AC-13 now use these figures (approved by the Spec Lead,
+Bennett Sturgill). Mott Haven/Port Morris qualifies with exactly 10 priced
+deals in 2026, so it is the first to drop out if the data shifts.
 
 ## Data sources
 
@@ -234,13 +237,14 @@ them (`test_ac3_...`).
   2026 is compared with 2025, then the median price per square foot goes from
   $566.56 to $930.17 (+64.2%) and deals from 10 to 17 (+70.0%).
 - **AC-12** (question 2): Given all neighborhoods, when labels are applied,
-  then 40 neighborhoods qualify (at least 10 deals, and at least 10 with a
-  price per square foot, in both periods): 19 heating, 7 cooling, 8 deals up
-  on falling price, 5 price up on falling deals, 1 with no label.
-- **AC-13** (question 3): Given those 40, when "price up on falling deals" is
-  shown, then it lists Ridgewood (+32.0% price, -5.1% deals), Astoria (+21.3%,
-  -23.4%), Greenpoint (+19.4%, -23.7%), Sunset Park (+12.5%, -16.1%) and Bedford
-  Stuyvesant (+4.2%, -14.3%).
+  then 41 neighborhoods qualify (at least 10 deals, and at least 10 with a
+  price per square foot, in both periods): 18 heating, 6 cooling, 8 deals up
+  on falling price, 6 price up on falling deals, 3 with no label (Midtown
+  West, Morrisania/Longwood and Fort Greene, where deals are flat).
+- **AC-13** (question 3): Given those 41, when "price up on falling deals" is
+  shown, then it lists Ridgewood (+32.2% price, -7.5% deals), Astoria (+21.0%,
+  -22.2%), Greenpoint (+20.9%, -26.3%), Sunset Park (+12.5%, -16.1%), Bedford
+  Stuyvesant (+4.2%, -14.3%) and Mott Haven/Port Morris (+4.2%, -23.5%).
 - **AC-14** (question 2): Given Midtown West, where deals are 13 in both years,
   when its label is set, then it shows no label.
 
