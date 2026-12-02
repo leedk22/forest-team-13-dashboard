@@ -164,6 +164,15 @@ area by nature, so its 0 is not really missing. Pricing such deals on the
 building's area alone would bring Fort Greene back (41) but would also move
 AC-5 and the #13 and #14 figures. Kept as is for now.
 
+Settled during #17: AC-18, AC-19 and AC-20 were counted on 30 Nov, before the
+first property was fixed as the lowest `sale_id` and before an area of 0
+counted as missing. Recounted under those rules (approved by the Spec Lead,
+Bennett Sturgill): Crown Heights walk-ups are $247.87 per square foot in 2026
+(4,034 square feet per $1 million, still first of 20), the gap is -39.2%
+(was -39.9%), and 2023 and 2024 are $333.24 on 36 deals and $229.81 on 26
+(were $339.09 on 35 and $231.11 on 25). Carroll Gardens, the Brooklyn median
+and 2025 are unchanged.
+
 ## Data sources
 
 All from the `cornerstone` database, confirmed by a read-only query that joins
@@ -282,13 +291,13 @@ them (`test_ac3_...`).
 
 - **AC-18** (question 10): Given Brooklyn and walk-ups for January-September
   2026, when neighborhoods are ranked by square feet per $1 million, then 20
-  neighborhoods qualify, Crown Heights is first at 4,084 square feet
-  ($244.84 per square foot) and Carroll Gardens is last at 804 ($1,243.37).
+  neighborhoods qualify, Crown Heights is first at 4,034 square feet
+  ($247.87 per square foot) and Carroll Gardens is last at 804 ($1,243.37).
 - **AC-19** (question 11): Given Crown Heights walk-ups, when compared with the
-  Brooklyn walk-up median of $407.42 (578 deals), then the gap is -39.9%.
+  Brooklyn walk-up median of $407.42 (578 deals), then the gap is -39.2%.
 - **AC-20** (question 12): Given Crown Heights walk-ups, when yearly figures
-  show, then the median price per square foot is $339.09 / $231.11 / $313.95
-  / $244.84 for 2023 / 2024 / 2025 / 2026, on 35 / 25 / 29 / 38 deals.
+  show, then the median price per square foot is $333.24 / $229.81 / $313.95
+  / $247.87 for 2023 / 2024 / 2025 / 2026, on 36 / 26 / 29 / 38 deals.
 
 **Screen 1: Market recovery, filtered by property type**
 
