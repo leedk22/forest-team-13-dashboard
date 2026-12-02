@@ -95,3 +95,89 @@ def deal_counts_by_year(engine: sqlalchemy.Engine) -> pd.DataFrame:
         ORDER BY 1
         """,
     )
+
+
+# Price per square foot (spec: Price per square foot (deal)). Buildings are
+# priced on floor area (gross_sq_ft), vacant land (category_id 5, 26) on lot
+# area (land_sq_ft). If any property in a deal has that area missing or 0,
+# the deal gets no price per square foot but still counts as a deal. The
+# check is made row by row: the deal totals above skip blank areas, so using
+# them alone would price a part-missing deal on too small an area.
+_PRICED_SQL = (
+    _DEALS_SQL.rstrip()
+    + """,
+    area_check AS (
+        SELECT sale_date, sale_price, borough_id,
+               BOOL_OR(COALESCE(gross_sq_ft, 0) = 0) AS floor_area_missing,
+               BOOL_OR(COALESCE(land_sq_ft, 0) = 0)  AS lot_area_missing
+        FROM real_sales
+        GROUP BY sale_date, sale_price, borough_id
+    ),
+    priced AS (
+        SELECT d.*,
+               CASE WHEN d.category_id IN (5, 26) THEN 'lot' ELSE 'floor' END AS area_basis,
+               CASE
+                   WHEN d.category_id IN (5, 26) THEN
+                       CASE WHEN a.lot_area_missing THEN NULL
+                            ELSE d.sale_price / d.land_sq_ft END
+                   ELSE
+                       CASE WHEN a.floor_area_missing THEN NULL
+                            ELSE d.sale_price / d.gross_sq_ft END
+               END AS price_per_sq_ft
+        FROM deals d
+        JOIN area_check a USING (sale_date, sale_price, borough_id)
+    )
+"""
+)
+
+
+def deal_price_per_sq_ft(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """Every real deal with its price per square foot (spec: Price per square foot (deal)).
+
+    Columns: first_sale_id, sale_date, sale_price, borough_id, category_id,
+    area_basis ('floor' for buildings, 'lot' for vacant land) and
+    price_per_sq_ft (empty when a property in the deal has no area).
+    """
+    return read_sql(
+        engine,
+        _PRICED_SQL
+        + """
+        SELECT first_sale_id, sale_date, sale_price, borough_id, category_id,
+               area_basis, price_per_sq_ft
+        FROM priced
+        ORDER BY first_sale_id
+        """,
+    )
+
+
+def price_per_sq_ft_by_year(
+    engine: sqlalchemy.Engine, borough_id: int | None = None
+) -> pd.DataFrame:
+    """Deals and building median price per square foot per year, 1 Jan to 30 Sep
+    (spec: Deal count (period), Median price per square foot (period)).
+
+    All boroughs, or one when borough_id is given. Deals count all five
+    property types; the median uses buildings only (category_id 7, 8, 14, 18,
+    25), since vacant land is priced per lot square foot, a different measure.
+
+    Columns: year, deals, priced_deals (buildings with a price per square
+    foot), median_price_per_sq_ft.
+    """
+    return read_sql(
+        engine,
+        _PRICED_SQL
+        + """
+        SELECT EXTRACT(YEAR FROM sale_date)::int AS year,
+               COUNT(*) AS deals,
+               COUNT(price_per_sq_ft) FILTER (
+                   WHERE category_id IN (7, 8, 14, 18, 25)) AS priced_deals,
+               PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY price_per_sq_ft) FILTER (
+                   WHERE category_id IN (7, 8, 14, 18, 25)) AS median_price_per_sq_ft
+        FROM priced
+        WHERE EXTRACT(MONTH FROM sale_date) <= 9
+          AND (CAST(:borough_id AS int) IS NULL OR borough_id = CAST(:borough_id AS int))
+        GROUP BY 1
+        ORDER BY 1
+        """,
+        {"borough_id": borough_id},
+    )
