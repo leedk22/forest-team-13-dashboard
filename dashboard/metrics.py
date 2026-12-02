@@ -181,3 +181,27 @@ def price_per_sq_ft_by_year(
         """,
         {"borough_id": borough_id},
     )
+
+
+def borough_recovery(
+    engine: sqlalchemy.Engine, category_ids: tuple[int, ...] | None = None
+) -> pd.DataFrame:
+    """How each borough's 2026 compares with 2023, and the recovery verdict
+    (spec: Change (%), Recovery verdict). Both periods are 1 Jan to 30 Sep.
+
+    category_ids is the property type chosen on the screen: None for all five
+    property types (deal count over all five, median price per square foot
+    over buildings only), or the category_ids of one type, for example
+    (7, 14) for walk-ups (deals and median over that type only; vacant land
+    is priced per lot square foot).
+
+    One row per borough (five rows). Columns: borough_id, borough_name,
+    deals_2023, deals_2026, priced_2023, priced_2026 (deals with a price per
+    square foot), median_2023, median_2026, deals_change_pct and
+    price_change_pct (percent, 12.5 means +12.5%; empty when there are not
+    enough deals), and verdict: "recovered" (deals and median both at or
+    above 2023), "partly" (one), "not recovered" (neither), or
+    "not enough deals" (a period has fewer than 10 deals, or fewer than 10
+    with a price per square foot).
+    """
+    raise NotImplementedError("Issue #14")
