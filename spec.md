@@ -273,7 +273,7 @@ them (`test_ac3_...`).
   neighborhoods qualify, Crown Heights is first at 4,084 square feet
   ($244.84 per square foot) and Carroll Gardens is last at 804 ($1,243.37).
 - **AC-19** (question 11): Given Crown Heights walk-ups, when compared with the
-  Brooklyn walk-up median of $406.50 (577 deals), then the gap is -39.8%.
+  Brooklyn walk-up median of $407.42 (578 deals), then the gap is -39.9%.
 - **AC-20** (question 12): Given Crown Heights walk-ups, when yearly figures
   show, then the median price per square foot is $339.09 / $231.11 / $313.95
   / $244.84 for 2023 / 2024 / 2025 / 2026, on 35 / 25 / 29 / 38 deals.
