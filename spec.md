@@ -281,8 +281,8 @@ them (`test_ac3_...`).
 **Screen 1: Market recovery, filtered by property type**
 
 - **AC-21** (question 6): Given Brooklyn with the property type set to
-  walk-ups, when 2026 is compared with 2023, then deals go from 505 to 577 and
-  the median price per square foot from $426.17 to $406.50, and the verdict
+  walk-ups, when 2026 is compared with 2023, then deals go from 505 to 578 and
+  the median price per square foot from $430.56 to $407.42, and the verdict
   reads "partly".
 
 ## Out of scope
