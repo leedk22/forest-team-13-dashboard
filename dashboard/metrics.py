@@ -31,7 +31,6 @@ def about(engine: sqlalchemy.Engine) -> pd.DataFrame:
     return read_sql(engine, "SELECT display_name, description, granularity FROM meta.about")
 
 
-
 # A real sale: $10,000 or more, a whole building or land (not a condo or co-op
 # unit), and no comma in the address (a comma marks one apartment or floor sold
 # out of a larger building). Rows with the same sale date, sale price and
