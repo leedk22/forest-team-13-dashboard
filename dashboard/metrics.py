@@ -357,3 +357,50 @@ def neighborhood_change(
         for p, d in zip(result["price_change_pct"], result["deals_change_pct"])
     ]
     return result.reset_index(drop=True)
+
+
+# Spec: the five property types, as groups of category_id.
+PROPERTY_TYPES = {
+    "Walk-ups": (7, 14),
+    "Elevator buildings": (8,),
+    "Offices": (18,),
+    "Warehouses": (25,),
+    "Vacant land": (5, 26),
+}
+
+
+def property_type_change(
+    engine: sqlalchemy.Engine, borough_id: int | None = None
+) -> pd.DataFrame:
+    """How each property type's 2026 compares with 2025, and its Direction label
+    (spec: Change (%), Direction; questions 7 and 8). Both periods are 1 Jan to 30 Sep.
+
+    borough_id narrows to one borough (None for all). Each type uses its own
+    deals for both figures: the median is over that type's deals with a price
+    per square foot (vacant land per lot square foot).
+
+    One row per property type, in the order of PROPERTY_TYPES (five rows).
+    Columns: property_type, deals_2025, deals_2026, priced_2025, priced_2026,
+    median_2025, median_2026, qualifies (at least 10 deals and 10 priced deals
+    in both periods), deals_change_pct and price_change_pct (percent; empty
+    when the type does not qualify), and label (one of the four Direction
+    labels, or None).
+    """
+    raise NotImplementedError("Issue #16")
+
+
+def property_type_shares(
+    engine: sqlalchemy.Engine, year: int, compare_year: int | None = None
+) -> pd.DataFrame:
+    """Each property type's share of all deals in a year, 1 Jan to 30 Sep
+    (spec: Share of deals, Change in share; question 9).
+
+    year is 2023 to 2026. compare_year (another year, or None) adds each
+    type's change in share against that year, in percentage points.
+
+    One row per property type, in the order of PROPERTY_TYPES (five rows).
+    Columns: property_type, deals, share_pct (percent, 58.0 means 58.0%; the
+    five rows add up to 100). With compare_year also: compare_share_pct and
+    share_change_points (share_pct minus compare_share_pct).
+    """
+    raise NotImplementedError("Issue #16")
