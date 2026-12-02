@@ -475,3 +475,140 @@ def property_type_shares(
         result["compare_share_pct"] = share_pct[compare_year].to_numpy()
         result["share_change_points"] = result["share_pct"] - result["compare_share_pct"]
     return result
+
+
+# Best value (spec: Square feet per $1 million, Gap vs borough; questions
+# 10-12). Always for one property type: buildings are priced per floor square
+# foot and vacant land per lot square foot, so types are never mixed here.
+BEST_VALUE_YEAR = 2026
+
+
+def best_value_ranking(
+    engine: sqlalchemy.Engine,
+    borough_id: int,
+    category_ids: tuple[int, ...],
+    year: int = BEST_VALUE_YEAR,
+) -> pd.DataFrame:
+    """Neighborhoods of one borough ranked by square feet per $1 million, for
+    one property type, 1 Jan to 30 Sep of `year` (spec: Square feet per $1
+    million; question 10).
+
+    Only neighborhoods with at least 10 deals with a price per square foot are
+    ranked. Columns: rank (1 = most space per dollar), neighborhood_id,
+    neighborhood_name, deals, priced_deals, median_price_per_sq_ft,
+    sq_ft_per_million (1,000,000 / median).
+    """
+    result = read_sql(
+        engine,
+        _PRICED_SQL
+        + """
+        SELECT p.neighborhood_id, n.neighborhood_name,
+               COUNT(*) AS deals,
+               COUNT(p.price_per_sq_ft) AS priced_deals,
+               PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY p.price_per_sq_ft)
+                   AS median_price_per_sq_ft
+        FROM priced p
+        JOIN neighborhood n USING (neighborhood_id)
+        WHERE EXTRACT(MONTH FROM p.sale_date) <= 9
+          AND EXTRACT(YEAR FROM p.sale_date) = :year
+          AND p.borough_id = :borough_id
+          AND p.category_id = ANY(:category_ids)
+        GROUP BY 1, 2
+        HAVING COUNT(p.price_per_sq_ft) >= :min_deals
+        """,
+        {"year": year, "borough_id": borough_id,
+         "category_ids": list(category_ids), "min_deals": MIN_DEALS},
+    )
+    result["median_price_per_sq_ft"] = result["median_price_per_sq_ft"].astype(float)
+    result["sq_ft_per_million"] = 1_000_000 / result["median_price_per_sq_ft"]
+    result = result.sort_values("sq_ft_per_million", ascending=False).reset_index(drop=True)
+    result.insert(0, "rank", range(1, len(result) + 1))
+    return result
+
+
+def gap_vs_borough(
+    engine: sqlalchemy.Engine,
+    neighborhood_id: int,
+    category_ids: tuple[int, ...],
+    year: int = BEST_VALUE_YEAR,
+) -> pd.DataFrame:
+    """A neighborhood's median price per square foot against its borough's,
+    same property type, 1 Jan to 30 Sep of `year` (spec: Gap vs borough;
+    question 11).
+
+    One row. Columns: neighborhood_id, neighborhood_name, borough_id, deals,
+    priced_deals, neighborhood_median, borough_deals, borough_median, and
+    gap_pct (percent; negative means cheaper than the borough; empty when the
+    neighborhood has fewer than 10 deals with a price per square foot).
+    """
+    result = read_sql(
+        engine,
+        _PRICED_SQL
+        + """,
+        chosen AS (
+            SELECT neighborhood_id, neighborhood_name, borough_id
+            FROM neighborhood WHERE neighborhood_id = :neighborhood_id
+        ),
+        period AS (
+            SELECT * FROM priced
+            WHERE EXTRACT(MONTH FROM sale_date) <= 9
+              AND EXTRACT(YEAR FROM sale_date) = :year
+              AND category_id = ANY(:category_ids)
+              AND borough_id = (SELECT borough_id FROM chosen)
+        )
+        SELECT c.neighborhood_id, c.neighborhood_name, c.borough_id,
+               COUNT(*) FILTER (WHERE p.neighborhood_id = c.neighborhood_id) AS deals,
+               COUNT(p.price_per_sq_ft) FILTER (
+                   WHERE p.neighborhood_id = c.neighborhood_id) AS priced_deals,
+               PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY p.price_per_sq_ft) FILTER (
+                   WHERE p.neighborhood_id = c.neighborhood_id) AS neighborhood_median,
+               COUNT(p.sale_date) AS borough_deals,
+               PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY p.price_per_sq_ft) AS borough_median
+        FROM chosen c
+        LEFT JOIN period p ON true
+        GROUP BY 1, 2, 3
+        """,
+        {"neighborhood_id": neighborhood_id, "year": year,
+         "category_ids": list(category_ids)},
+    )
+    for col in ("neighborhood_median", "borough_median"):
+        result[col] = result[col].astype(float)
+    result["gap_pct"] = (
+        (result["neighborhood_median"] - result["borough_median"])
+        / result["borough_median"] * 100
+    ).where(result["priced_deals"] >= MIN_DEALS)
+    return result
+
+
+def neighborhood_price_by_year(
+    engine: sqlalchemy.Engine,
+    neighborhood_id: int,
+    category_ids: tuple[int, ...],
+) -> pd.DataFrame:
+    """A neighborhood's deals and median price per square foot per year, for one
+    property type, 1 Jan to 30 Sep (spec: Median price per square foot
+    (period); question 12).
+
+    Columns: year, deals, priced_deals, median_price_per_sq_ft. One row per
+    year with a deal.
+    """
+    result = read_sql(
+        engine,
+        _PRICED_SQL
+        + """
+        SELECT EXTRACT(YEAR FROM sale_date)::int AS year,
+               COUNT(*) AS deals,
+               COUNT(price_per_sq_ft) AS priced_deals,
+               PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY price_per_sq_ft)
+                   AS median_price_per_sq_ft
+        FROM priced
+        WHERE EXTRACT(MONTH FROM sale_date) <= 9
+          AND neighborhood_id = :neighborhood_id
+          AND category_id = ANY(:category_ids)
+        GROUP BY 1
+        ORDER BY 1
+        """,
+        {"neighborhood_id": neighborhood_id, "category_ids": list(category_ids)},
+    )
+    result["median_price_per_sq_ft"] = result["median_price_per_sq_ft"].astype(float)
+    return result
