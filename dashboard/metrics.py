@@ -259,3 +259,101 @@ def borough_recovery(
         {2: "recovered", 1: "partly", 0: "not recovered"}
     ).where(enough_deals & enough_prices, NOT_ENOUGH_DEALS)
     return result.sort_values("borough_id").reset_index(drop=True)
+
+
+# Spec: Direction labels, for neighborhoods and property types.
+HEATING = "heating"
+COOLING = "cooling"
+DEALS_UP_PRICE_DOWN = "deals up on falling price"
+PRICE_UP_DEALS_DOWN = "price up on falling deals"
+
+
+def direction_label(price_change_pct: float, deals_change_pct: float) -> str | None:
+    """The Direction label from the two changes (spec: Direction).
+
+    None (no label) when either change is empty ("not enough deals") or
+    exactly zero.
+    """
+    if pd.isna(price_change_pct) or pd.isna(deals_change_pct):
+        return None
+    if price_change_pct == 0 or deals_change_pct == 0:
+        return None
+    if price_change_pct > 0:
+        return HEATING if deals_change_pct > 0 else PRICE_UP_DEALS_DOWN
+    return DEALS_UP_PRICE_DOWN if deals_change_pct > 0 else COOLING
+
+
+def neighborhood_change(
+    engine: sqlalchemy.Engine,
+    borough_id: int | None = None,
+    category_ids: tuple[int, ...] | None = None,
+) -> pd.DataFrame:
+    """How each neighborhood's 2026 compares with 2025, and its Direction label
+    (spec: Change (%), Direction; questions 1-3). Both periods are 1 Jan to 30 Sep.
+
+    borough_id narrows to one borough (None for all). category_ids is the
+    property type chosen on the screen, as in borough_recovery: None for all
+    five types (deals over all five, median over buildings only).
+
+    One row per neighborhood with a deal in either period. Columns:
+    neighborhood_id, neighborhood_name, borough_id, deals_2025, deals_2026,
+    priced_2025, priced_2026 (deals with a price per square foot),
+    median_2025, median_2026, qualifies (at least 10 deals and 10 priced deals
+    in both periods), deals_change_pct and price_change_pct (percent; empty
+    when the neighborhood does not qualify), and label (one of the four
+    Direction labels, or None).
+    """
+    all_types = (5, 7, 8, 14, 18, 25, 26)
+    deal_ids = list(all_types if category_ids is None else category_ids)
+    price_ids = list(BUILDING_CATEGORY_IDS if category_ids is None else category_ids)
+    result = read_sql(
+        engine,
+        _PRICED_SQL
+        + """,
+        per_year AS (
+            SELECT neighborhood_id,
+                   EXTRACT(YEAR FROM sale_date)::int AS year,
+                   COUNT(*) FILTER (WHERE category_id = ANY(:deal_ids)) AS deals,
+                   COUNT(price_per_sq_ft) FILTER (WHERE category_id = ANY(:price_ids)) AS priced,
+                   PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY price_per_sq_ft)
+                       FILTER (WHERE category_id = ANY(:price_ids)) AS median
+            FROM priced
+            WHERE EXTRACT(MONTH FROM sale_date) <= 9
+              AND EXTRACT(YEAR FROM sale_date) IN (2025, 2026)
+              AND (CAST(:borough_id AS int) IS NULL OR borough_id = CAST(:borough_id AS int))
+            GROUP BY 1, 2
+        )
+        SELECT n.neighborhood_id, n.neighborhood_name, n.borough_id,
+               COALESCE(MAX(p.deals)  FILTER (WHERE p.year = 2025), 0) AS deals_2025,
+               COALESCE(MAX(p.deals)  FILTER (WHERE p.year = 2026), 0) AS deals_2026,
+               COALESCE(MAX(p.priced) FILTER (WHERE p.year = 2025), 0) AS priced_2025,
+               COALESCE(MAX(p.priced) FILTER (WHERE p.year = 2026), 0) AS priced_2026,
+               MAX(p.median) FILTER (WHERE p.year = 2025) AS median_2025,
+               MAX(p.median) FILTER (WHERE p.year = 2026) AS median_2026
+        FROM per_year p
+        JOIN neighborhood n USING (neighborhood_id)
+        GROUP BY 1, 2, 3
+        HAVING SUM(p.deals) > 0
+        ORDER BY n.neighborhood_name
+        """,
+        {"deal_ids": deal_ids, "price_ids": price_ids, "borough_id": borough_id},
+    )
+    for col in ("deals_2025", "deals_2026", "priced_2025", "priced_2026"):
+        result[col] = result[col].astype(int)
+    for col in ("median_2025", "median_2026"):
+        result[col] = result[col].astype(float)
+
+    result["qualifies"] = (
+        result[["deals_2025", "deals_2026", "priced_2025", "priced_2026"]].min(axis=1) >= MIN_DEALS
+    )
+    result["deals_change_pct"] = (
+        (result["deals_2026"] - result["deals_2025"]) / result["deals_2025"] * 100
+    ).where(result["qualifies"])
+    result["price_change_pct"] = (
+        (result["median_2026"] - result["median_2025"]) / result["median_2025"] * 100
+    ).where(result["qualifies"])
+    result["label"] = [
+        direction_label(p, d)
+        for p, d in zip(result["price_change_pct"], result["deals_change_pct"])
+    ]
+    return result.reset_index(drop=True)
