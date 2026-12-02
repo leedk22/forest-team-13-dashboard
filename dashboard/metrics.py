@@ -214,8 +214,9 @@ def borough_recovery(
     all_types = (5, 7, 8, 14, 18, 25, 26)
     # No type chosen: deals count all five types, the median uses buildings only.
     # A type chosen: both use that type's deals.
-    deal_ids = list(category_ids or all_types)
-    price_ids = list(category_ids or BUILDING_CATEGORY_IDS)
+    # Only None means "all types": an empty choice matches no deals.
+    deal_ids = list(all_types if category_ids is None else category_ids)
+    price_ids = list(BUILDING_CATEGORY_IDS if category_ids is None else category_ids)
     per_year = read_sql(
         engine,
         _PRICED_SQL
