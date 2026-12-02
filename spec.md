@@ -69,7 +69,7 @@ For multi-property deals, space is the total across every property in the deal.
 | Metric | Formula | Granularity | Filters | Source |
 |---|---|---|---|---|
 | Deal | One group of sale rows with the same sale date, sale price and borough. Assigned to the neighborhood and property type of its first property, the row with the lowest `sale_id`. | One row per deal | `sale_price >= 10000`; `category_id` in 5, 7, 8, 14, 18, 25, 26; address has no comma (a comma marks a unit sale) | `sale`: `sale_date`, `sale_price`, `borough_id`, `neighborhood_id`, `category_id`, `address` |
-| Price per square foot (deal) | Deal price / sum of `gross_sq_ft` across the deal's rows; for vacant land (categories 5, 26) / sum of `land_sq_ft`, labeled per lot square foot. A deal with any row missing its area is left out of this metric only. | One row per deal | Deals as defined above | `sale`: `sale_price`, `gross_sq_ft`, `land_sq_ft` |
+| Price per square foot (deal) | Deal price / sum of `gross_sq_ft` across the deal's rows; for vacant land (categories 5, 26) / sum of `land_sq_ft`, labeled per lot square foot. A row with an area of 0 or no area counts as missing (the database stores missing area as 0). A deal with any row missing its area is left out of this metric only. | One row per deal | Deals as defined above | `sale`: `sale_price`, `gross_sq_ft`, `land_sq_ft` |
 | Deal count (period) | Number of deals with a sale date in the period. | One row per group (neighborhood, borough or property type) per period | Period = 1 Jan to 30 Sep of a year | Deals |
 | Median price per square foot (period) | Median of the deals' price per square foot in the period. When the group spans property types, buildings only (category_id 7, 8, 14, 18, 25): vacant land is priced per lot square foot, a different measure, so it joins only when the property type filter is vacant land. | One row per group per period | Same period; deals with an area only | Price per square foot (deal) |
 | Change (%) | (this period - comparison period) / comparison period, for deal count and for median price per square foot. Comparison period = same 1 Jan-30 Sep window one year earlier, or 2023 for the recovery questions. Shown as "not enough deals" unless both periods have at least 10 deals; for price, at least 10 deals that have a price per square foot (buildings with a recorded area). | One row per group | Both periods >= 10 deals (price: >= 10 deals with a price per square foot) | Deal count (period); Median price per square foot (period) |
@@ -118,8 +118,9 @@ These rules sit behind the Deal metric above. Checked against the `cornerstone` 
   2026. Counts use deals, not rows.
 - **Price per square foot.** For a deal, the deal price divided by the sum of
   `gross_sq_ft` across all its rows. Vacant land has no building area, so land
-  uses `land_sq_ft` (lot area) and is labeled that way. Rows with no area are
-  left out of price-per-square-foot only, not out of counts.
+  uses `land_sq_ft` (lot area) and is labeled that way. A row with an area of 0
+  or no area is missing: its deal is left out of price-per-square-foot only, not
+  out of counts.
 - These rules are stated on screen.
 
 ### Open items and risks
@@ -202,9 +203,9 @@ them (`test_ac3_...`).
   period, or fewer than 10 deals with a price per square foot when the change
   is in price, when a change is shown, then it reads "not enough deals" and
   has no direction label.
-- **AC-5** (questions 1-12): Given the 55 deals where a property has no area
-  recorded, when price per square foot is calculated, then they are left out
-  of it but still counted as deals.
+- **AC-5** (questions 1-12): Given the 58 deals where a property has an area of 0 or no area, when
+  price per square foot is calculated, then they are left out of it but still
+  counted as deals.
 - **AC-6** (questions 1-12): Given any screen, when it loads, then it shows the
   "How we count a real sale" note and says the data cannot show rents or
   returns.
