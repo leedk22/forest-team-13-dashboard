@@ -68,7 +68,7 @@ For multi-property deals, space is the total across every property in the deal.
 
 | Metric | Formula | Granularity | Filters | Source |
 |---|---|---|---|---|
-| Deal | One group of sale rows with the same sale date, sale price and borough. Assigned to its first property's neighborhood and property type. | One row per deal | `sale_price >= 10000`; `category_id` in 5, 7, 8, 14, 18, 25, 26; address has no comma (a comma marks a unit sale) | `sale`: `sale_date`, `sale_price`, `borough_id`, `neighborhood_id`, `category_id`, `address` |
+| Deal | One group of sale rows with the same sale date, sale price and borough. Assigned to the neighborhood and property type of its first property, the row with the lowest `sale_id`. | One row per deal | `sale_price >= 10000`; `category_id` in 5, 7, 8, 14, 18, 25, 26; address has no comma (a comma marks a unit sale) | `sale`: `sale_date`, `sale_price`, `borough_id`, `neighborhood_id`, `category_id`, `address` |
 | Price per square foot (deal) | Deal price / sum of `gross_sq_ft` across the deal's rows; for vacant land (categories 5, 26) / sum of `land_sq_ft`, labeled per lot square foot. A deal with any row missing its area is left out of this metric only. | One row per deal | Deals as defined above | `sale`: `sale_price`, `gross_sq_ft`, `land_sq_ft` |
 | Deal count (period) | Number of deals with a sale date in the period. | One row per group (neighborhood, borough or property type) per period | Period = 1 Jan to 30 Sep of a year | Deals |
 | Median price per square foot (period) | Median of the deals' price per square foot in the period. When the group spans property types, buildings only (category_id 7, 8, 14, 18, 25): vacant land is priced per lot square foot, a different measure, so it joins only when the property type filter is vacant land. | One row per group per period | Same period; deals with an area only | Price per square foot (deal) |
@@ -124,13 +124,29 @@ These rules sit behind the Deal metric above. Checked against the `cornerstone` 
 
 ### Open items and risks
 
-- The same-date, same-price, same-borough rule was tested. Of the 765
-  multi-row deals, 701 sit in one neighborhood and 64 (8%) span neighboring
-  neighborhoods, with matching odd prices that point to real portfolio deals.
-  A deal is assigned to the neighborhood of its first property for the
-  neighborhood views; the Design Lead and Data Lead should confirm this.
-- The $10,000 cutoff and the 10-deal minimum are the Spec Lead's choices, set
-  after reviewing the data; the Data Lead should confirm them.
+Confirmed by the Data Lead against the `cornerstone` database:
+
+- **Same-date, same-price, same-borough rule.** Of the 765 multi-row deals, 701
+  sit in one neighborhood and 64 (8%) span neighboring neighborhoods, with
+  matching odd prices that point to real portfolio deals. A deal is assigned to
+  the neighborhood and property type of its first property, the row with the
+  lowest `sale_id`, so every figure has one repeatable answer.
+- **$10,000 cutoff.** Median price per square foot is $0.19 for sales of
+  $1,000-$10,000, $4.63 for $10,000-$50,000 and about $410 above $250,000. The
+  cutoff removes the nominal transfers; raising it to $100,000 would drop only
+  294 of 9,732 deals. About 300 deals between $10,000 and $100,000 still look
+  nominal, a known limit.
+- **10-deal minimum.** Neighborhoods qualifying for Screen 2 at 5, 8, 10, 15
+  and 20 deals: 84, 56, about 41, 28 and 16. Ten keeps a useful list without
+  thin neighborhoods.
+- **Comma means a unit sale.** Comma rows have a median of $8.78 per square
+  foot against about $410 for the rest, and units in one tower carry the same
+  whole-building area. A few comma rows may be real buildings; the rule can drop
+  a small number of real deals.
+
+Still open: AC-12's counts (40 qualifying; 19 heating, 7 cooling, 8, 5, 1) were
+not reproduced exactly under the lowest-`sale_id` rule (41; 18, 6, 8, 6, 3). The
+Spec Lead settles the figures when the reconciliation tests are written.
 
 ## Data sources
 
