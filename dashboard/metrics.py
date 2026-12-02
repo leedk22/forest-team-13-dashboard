@@ -368,6 +368,13 @@ PROPERTY_TYPES = {
     "Vacant land": (5, 26),
 }
 
+# SQL that names a deal's property type from its category_id. Built from the
+# fixed table above, never from anything a viewer types.
+_TYPE_SQL = "CASE " + " ".join(
+    f"WHEN category_id IN ({', '.join(str(c) for c in ids)}) THEN '{name}'"
+    for name, ids in PROPERTY_TYPES.items()
+) + " END"
+
 
 def property_type_change(
     engine: sqlalchemy.Engine, borough_id: int | None = None
@@ -386,7 +393,44 @@ def property_type_change(
     when the type does not qualify), and label (one of the four Direction
     labels, or None).
     """
-    raise NotImplementedError("Issue #16")
+    per_year = read_sql(
+        engine,
+        _PRICED_SQL
+        + f"""
+        SELECT {_TYPE_SQL} AS property_type,
+               EXTRACT(YEAR FROM sale_date)::int AS year,
+               COUNT(*) AS deals,
+               COUNT(price_per_sq_ft) AS priced,
+               PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY price_per_sq_ft) AS median
+        FROM priced
+        WHERE EXTRACT(MONTH FROM sale_date) <= 9
+          AND EXTRACT(YEAR FROM sale_date) IN (2025, 2026)
+          AND (CAST(:borough_id AS int) IS NULL OR borough_id = CAST(:borough_id AS int))
+        GROUP BY 1, 2
+        """,
+        {"borough_id": borough_id},
+    )
+    result = pd.DataFrame({"property_type": list(PROPERTY_TYPES)})
+    for year in (2025, 2026):
+        one_year = per_year[per_year["year"] == year].set_index("property_type")
+        result[f"deals_{year}"] = result["property_type"].map(one_year["deals"]).fillna(0).astype(int)
+        result[f"priced_{year}"] = result["property_type"].map(one_year["priced"]).fillna(0).astype(int)
+        result[f"median_{year}"] = result["property_type"].map(one_year["median"]).astype(float)
+
+    result["qualifies"] = (
+        result[["deals_2025", "deals_2026", "priced_2025", "priced_2026"]].min(axis=1) >= MIN_DEALS
+    )
+    result["deals_change_pct"] = (
+        (result["deals_2026"] - result["deals_2025"]) / result["deals_2025"] * 100
+    ).where(result["qualifies"])
+    result["price_change_pct"] = (
+        (result["median_2026"] - result["median_2025"]) / result["median_2025"] * 100
+    ).where(result["qualifies"])
+    result["label"] = [
+        direction_label(p, d)
+        for p, d in zip(result["price_change_pct"], result["deals_change_pct"])
+    ]
+    return result
 
 
 def property_type_shares(
@@ -403,4 +447,31 @@ def property_type_shares(
     five rows add up to 100). With compare_year also: compare_share_pct and
     share_change_points (share_pct minus compare_share_pct).
     """
-    raise NotImplementedError("Issue #16")
+    years = [year] if compare_year is None else [year, compare_year]
+    per_year = read_sql(
+        engine,
+        _DEALS_SQL
+        + f"""
+        SELECT {_TYPE_SQL} AS property_type,
+               EXTRACT(YEAR FROM sale_date)::int AS year,
+               COUNT(*) AS deals
+        FROM deals
+        WHERE EXTRACT(MONTH FROM sale_date) <= 9
+          AND EXTRACT(YEAR FROM sale_date) = ANY(:years)
+        GROUP BY 1, 2
+        """,
+        {"years": years},
+    )
+    shares = {}
+    for y in years:
+        counts = per_year[per_year["year"] == y].set_index("property_type")["deals"]
+        counts = pd.Series(counts, index=list(PROPERTY_TYPES)).fillna(0).astype(int)
+        shares[y] = counts, counts / counts.sum() * 100
+
+    result = pd.DataFrame({"property_type": list(PROPERTY_TYPES)})
+    result["deals"] = shares[year][0].to_numpy()
+    result["share_pct"] = shares[year][1].to_numpy()
+    if compare_year is not None:
+        result["compare_share_pct"] = shares[compare_year][1].to_numpy()
+        result["share_change_points"] = result["share_pct"] - result["compare_share_pct"]
+    return result
