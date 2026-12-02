@@ -76,7 +76,7 @@ For multi-property deals, space is the total across every property in the deal.
 | Direction | From the two Change (%) figures: heating (price up, deals up); cooling (price down, deals down); price up on falling deals; deals up on falling price; no label if either change is "not enough deals" or exactly zero. Used for neighborhoods and property types. | One row per group | Both periods >= 10 deals (price: >= 10 deals with a price per square foot) | Change (%) |
 | Recovery verdict | Per borough, 2026 vs 2023 (1 Jan-30 Sep): recovered (deal count, all five property types, and building median price per square foot both at or above 2023); partly (one); not recovered (neither). "Not enough deals" if either period has fewer than 10 deals (price: fewer than 10 with a price per square foot). With a property type chosen on Screen 1, the verdict uses only that type's deals and its median (vacant land per lot square foot). | One row per borough | All five property types together, or the one chosen | Change (%) |
 | Share of deals | Property type's deal count / deal count of all five types, for 1 Jan-30 Sep of a year, as a percentage. Types: walk-ups (category_id 7, 14), elevator buildings (8), offices (18), warehouses (25), vacant land (5, 26). Shares for a year sum to 100%. | One row per property type per year | Deals as defined above | Deal count (period) |
-| Change in share (points) | Share of deals in the chosen year minus share of deals in the comparison year, same property type, in percentage points (walk-ups: 58.0% in 2026 minus 56.8% in 2025 is +1.2 points). Shown only when a comparison year is chosen. | One row per property type | Both years 1 Jan-30 Sep; deals as defined above | Share of deals |
+| Change in share (points) | Share of deals in the chosen year minus share of deals in the comparison year, same property type, in percentage points (walk-ups: 57.8% in 2026 minus 56.7% in 2025 is +1.1 points). Shown only when a comparison year is chosen. | One row per property type | Both years 1 Jan-30 Sep; deals as defined above | Share of deals |
 | Square feet per $1 million | 1,000,000 / median price per square foot, for a neighborhood, property type and period. For vacant land, lot square feet. Only groups with at least 10 deals that have a price per square foot in the period are ranked. | One row per neighborhood and property type | Period = 1 Jan-30 Sep; >= 10 deals with a price per square foot | Median price per square foot (period) |
 | Gap vs borough (%) | (neighborhood median price per square foot - borough median price per square foot) / borough median, same property type and period. Negative = cheaper than the borough. | One row per neighborhood and property type | Period = 1 Jan-30 Sep; neighborhood >= 10 deals with a price per square foot | Median price per square foot (period) |
 
@@ -264,18 +264,18 @@ them (`test_ac3_...`).
 
 - **AC-15** (question 7): Given all boroughs, when January-September 2026 is
   compared with 2025, then median price per square foot and deals are:
-  walk-ups $359.60 to $375.23 (+4.3%) and 1,125 to 1,235 (+9.8%); elevator
-  buildings $151.20 to $156.43 (+3.5%) and 142 to 187 (+31.7%); offices
-  $443.31 to $494.86 (+11.6%) and 165 to 183 (+10.9%); warehouses $443.83 to
-  $476.98 (+7.5%) and 87 to 132 (+51.7%); vacant land $217.30 to $255.88 per
-  lot square foot (+17.8%) and 460 to 394 (-14.3%).
+  walk-ups $359.60 to $375.12 (+4.3%) and 1,122 to 1,232 (+9.8%); elevator
+  buildings $152.78 to $162.48 (+6.3%) and 142 to 190 (+33.8%); offices
+  $443.31 to $496.09 (+11.9%) and 165 to 184 (+11.5%); warehouses $443.83 to
+  $476.98 (+7.5%) and 86 to 132 (+53.5%); vacant land $226.91 to $255.88 per
+  lot square foot (+12.8%) and 464 to 393 (-15.3%).
 - **AC-16** (question 8): Given those figures, when directions are shown, then
   walk-ups, elevator buildings, offices and warehouses read "heating" and
   vacant land reads "price up on falling deals".
 - **AC-17** (question 9): Given January-September of each year, when shares
-  are shown, then walk-ups are 59.4% / 55.0% / 56.8% / 58.0%, vacant land
-  22.7% / 25.6% / 23.2% / 18.5% and elevator buildings 5.0% / 6.3% / 7.2% /
-  8.8% for 2023 / 2024 / 2025 / 2026, and each year's five shares add up to
+  are shown, then walk-ups are 59.5% / 54.9% / 56.7% / 57.8%, vacant land
+  22.4% / 25.8% / 23.4% / 18.4% and elevator buildings 5.0% / 6.4% / 7.2% /
+  8.9% for 2023 / 2024 / 2025 / 2026, and each year's five shares add up to
   100% (to the nearest 0.1%).
 
 **Screen 4: Best value**

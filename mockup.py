@@ -152,9 +152,9 @@ def screen_three() -> None:
     types = pd.DataFrame({
         "Type": ["Walk-ups (heating)", "Elevator buildings (heating)", "Offices (heating)",
                  "Warehouses (heating)", "Vacant land (price up, deals down)"],
-        "Price change": [0.043, 0.035, 0.116, 0.075, 0.178],
+        "Price change": [0.043, 0.063, 0.119, 0.075, 0.128],
     })
-    charts.headline("Vacant land has risen most, up 17.8%, on 14.3% fewer deals",
+    charts.headline("Vacant land has risen most, up 12.8%, on 15.3% fewer deals",
                     "Change in median price per square foot, 2026 against 2025. Vacant land is per lot square foot.")
     charts.show(charts.ranked_bar(types, "Type", "Price change", kind="percent"))
 
