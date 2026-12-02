@@ -181,3 +181,81 @@ def price_per_sq_ft_by_year(
         """,
         {"borough_id": borough_id},
     )
+
+
+# Spec: a change or verdict needs at least 10 deals in each period.
+MIN_DEALS = 10
+NOT_ENOUGH_DEALS = "not enough deals"
+# Buildings: walk-ups (7, 14), elevator buildings (8), offices (18), warehouses (25).
+BUILDING_CATEGORY_IDS = (7, 8, 14, 18, 25)
+
+
+def borough_recovery(
+    engine: sqlalchemy.Engine, category_ids: tuple[int, ...] | None = None
+) -> pd.DataFrame:
+    """How each borough's 2026 compares with 2023, and the recovery verdict
+    (spec: Change (%), Recovery verdict). Both periods are 1 Jan to 30 Sep.
+
+    category_ids is the property type chosen on the screen: None for all five
+    property types (deal count over all five, median price per square foot
+    over buildings only), or the category_ids of one type, for example
+    (7, 14) for walk-ups (deals and median over that type only; vacant land
+    is priced per lot square foot).
+
+    One row per borough (five rows). Columns: borough_id, borough_name,
+    deals_2023, deals_2026, priced_2023, priced_2026 (deals with a price per
+    square foot), median_2023, median_2026, deals_change_pct and
+    price_change_pct (percent, 12.5 means +12.5%; empty when there are not
+    enough deals), and verdict: "recovered" (deals and median both at or
+    above 2023), "partly" (one), "not recovered" (neither), or
+    "not enough deals" (a period has fewer than 10 deals, or fewer than 10
+    with a price per square foot).
+    """
+    all_types = (5, 7, 8, 14, 18, 25, 26)
+    # No type chosen: deals count all five types, the median uses buildings only.
+    # A type chosen: both use that type's deals.
+    # Only None means "all types": an empty choice matches no deals.
+    deal_ids = list(all_types if category_ids is None else category_ids)
+    price_ids = list(BUILDING_CATEGORY_IDS if category_ids is None else category_ids)
+    per_year = read_sql(
+        engine,
+        _PRICED_SQL
+        + """
+        SELECT borough_id,
+               EXTRACT(YEAR FROM sale_date)::int AS year,
+               COUNT(*) FILTER (WHERE category_id = ANY(:deal_ids)) AS deals,
+               COUNT(price_per_sq_ft) FILTER (WHERE category_id = ANY(:price_ids)) AS priced,
+               PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY price_per_sq_ft)
+                   FILTER (WHERE category_id = ANY(:price_ids)) AS median
+        FROM priced
+        WHERE EXTRACT(MONTH FROM sale_date) <= 9
+          AND EXTRACT(YEAR FROM sale_date) IN (2023, 2026)
+        GROUP BY 1, 2
+        """,
+        {"deal_ids": deal_ids, "price_ids": price_ids},
+    )
+    names = read_sql(engine, "SELECT borough_id, borough_name FROM borough")
+
+    result = names.copy()
+    for year in (2023, 2026):
+        one_year = per_year[per_year["year"] == year].set_index("borough_id")
+        result[f"deals_{year}"] = result["borough_id"].map(one_year["deals"]).fillna(0).astype(int)
+        result[f"priced_{year}"] = result["borough_id"].map(one_year["priced"]).fillna(0).astype(int)
+        result[f"median_{year}"] = result["borough_id"].map(one_year["median"]).astype(float)
+
+    enough_deals = (result["deals_2023"] >= MIN_DEALS) & (result["deals_2026"] >= MIN_DEALS)
+    enough_prices = (result["priced_2023"] >= MIN_DEALS) & (result["priced_2026"] >= MIN_DEALS)
+    result["deals_change_pct"] = (
+        (result["deals_2026"] - result["deals_2023"]) / result["deals_2023"] * 100
+    ).where(enough_deals)
+    result["price_change_pct"] = (
+        (result["median_2026"] - result["median_2023"]) / result["median_2023"] * 100
+    ).where(enough_deals & enough_prices)
+
+    levels_at_or_above_2023 = (result["deals_2026"] >= result["deals_2023"]).astype(int) + (
+        result["median_2026"] >= result["median_2023"]
+    ).astype(int)
+    result["verdict"] = levels_at_or_above_2023.map(
+        {2: "recovered", 1: "partly", 0: "not recovered"}
+    ).where(enough_deals & enough_prices, NOT_ENOUGH_DEALS)
+    return result.sort_values("borough_id").reset_index(drop=True)
