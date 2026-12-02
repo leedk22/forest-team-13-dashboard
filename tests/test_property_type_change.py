@@ -63,9 +63,14 @@ def _independent_deals(engine) -> pd.DataFrame:
     return out[dates.dt.month <= 9]
 
 
-def _independent_change(engine) -> pd.DataFrame:
-    """Each type's 2025 and 2026 figures and its label, in pandas."""
+def _independent_change(engine, borough_id: int | None = None) -> pd.DataFrame:
+    """Each type's 2025 and 2026 figures and its label, in pandas.
+
+    borough_id narrows to one borough (None for all).
+    """
     deals = _independent_deals(engine)
+    if borough_id is not None:
+        deals = deals[deals["borough_id"] == borough_id]
     rows = []
     for name in TYPES:
         row = {"property_type": name}
@@ -161,6 +166,24 @@ def test_ac15_type_changes_reconcile(engine):
         assert round(float(r["price_change_pct"]), 1) == price_pct, name
         assert (int(r["deals_2025"]), int(r["deals_2026"])) == (d25, d26), name
         assert round(float(r["deals_change_pct"]), 1) == deals_pct, name
+
+
+def test_ac15_borough_filter_reconciles(engine):
+    """AC-15 with the Borough filter: each borough's figures agree with the
+    independent calculation for that borough alone, and the five boroughs'
+    deals add up to the all-borough deals."""
+    all_boroughs = metrics.property_type_change(engine)
+    for borough_id in (1, 2, 3, 4, 5):
+        found = metrics.property_type_change(engine, borough_id=borough_id)
+        _check_change(found, _independent_change(engine, borough_id))
+    brooklyn = metrics.property_type_change(engine, borough_id=3)
+    assert int(brooklyn["deals_2026"].sum()) < int(all_boroughs["deals_2026"].sum())
+    for year in (2025, 2026):
+        total = sum(
+            int(metrics.property_type_change(engine, borough_id=b)[f"deals_{year}"].sum())
+            for b in (1, 2, 3, 4, 5)
+        )
+        assert total == int(all_boroughs[f"deals_{year}"].sum()), year
 
 
 def test_ac16_type_labels(engine):

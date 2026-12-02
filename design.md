@@ -88,9 +88,9 @@ Borough            Takeaway: "Four of five property types are heating"
 
                    Section: What buyers pay up for (questions 7 and 8)
                    ranked bars of price change %, Direction label on each
-                   Offices        ########## +11.6%  heating
+                   Offices        ########## +11.9%  heating
                    ...
-                   Vacant land    #######    +17.8%  price up, deals down
+                   Vacant land    #######    +12.8%  price up, deals down
 
                    Section: Mix of deals (question 9)  - pie
                    Year [2026 v]  (dropdown on the pie only)
