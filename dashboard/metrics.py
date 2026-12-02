@@ -462,16 +462,16 @@ def property_type_shares(
         """,
         {"years": years},
     )
-    shares = {}
+    deal_counts = {}  # year -> deals per property type, in PROPERTY_TYPES order
     for y in years:
         counts = per_year[per_year["year"] == y].set_index("property_type")["deals"]
-        counts = pd.Series(counts, index=list(PROPERTY_TYPES)).fillna(0).astype(int)
-        shares[y] = counts, counts / counts.sum() * 100
+        deal_counts[y] = counts.reindex(list(PROPERTY_TYPES)).fillna(0).astype(int)
+    share_pct = {y: counts / counts.sum() * 100 for y, counts in deal_counts.items()}
 
     result = pd.DataFrame({"property_type": list(PROPERTY_TYPES)})
-    result["deals"] = shares[year][0].to_numpy()
-    result["share_pct"] = shares[year][1].to_numpy()
+    result["deals"] = deal_counts[year].to_numpy()
+    result["share_pct"] = share_pct[year].to_numpy()
     if compare_year is not None:
-        result["compare_share_pct"] = shares[compare_year][1].to_numpy()
+        result["compare_share_pct"] = share_pct[compare_year].to_numpy()
         result["share_change_points"] = result["share_pct"] - result["compare_share_pct"]
     return result
