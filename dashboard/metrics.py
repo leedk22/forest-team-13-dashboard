@@ -559,7 +559,8 @@ def gap_vs_borough(
     question 11).
 
     One row. Columns: neighborhood_id, neighborhood_name, borough_id, deals,
-    priced_deals, neighborhood_median, borough_deals, borough_median, and
+    priced_deals, neighborhood_median, borough_deals, borough_priced_deals
+    (the deals behind borough_median), borough_median, and
     gap_pct (percent; negative means cheaper than the borough; empty when the
     neighborhood has fewer than 10 deals with a price per square foot).
     """
@@ -585,6 +586,7 @@ def gap_vs_borough(
                PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY p.price_per_sq_ft) FILTER (
                    WHERE p.neighborhood_id = c.neighborhood_id) AS neighborhood_median,
                COUNT(p.sale_date) AS borough_deals,
+               COUNT(p.price_per_sq_ft) AS borough_priced_deals,
                PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY p.price_per_sq_ft) AS borough_median
         FROM chosen c
         LEFT JOIN period p ON true

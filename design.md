@@ -23,7 +23,7 @@ dashboard is finished, the team makes the look its own in Make it yours
 | 8 | Gaining or losing steam | Direction label on the question 7 bars | |
 | 9 | Share of deals by type | Pie with labeled percentages; Year dropdown (2023-2026, default 2026); Compare with dropdown (None or another year) adds a change in points to each slice label and a change table | Year dropdown approved by the Spec Lead; breaks the no-pie rule on purpose |
 | 10 | Most space per dollar | Ranked bars of sq ft per $1 million | Screen 4 tiles: best neighborhood's sq ft per $1 million, borough median price per sq ft, gap vs borough |
-| 11 | Chosen neighborhood vs its borough | Tile with the gap % | |
+| 11 | Chosen neighborhood vs its borough | Headline with the gap %, tiles with the two medians | |
 | 12 | Price per sq ft each year, chosen neighborhood | Line chart | |
 
 Every screen opens with a takeaway sentence computed from the data, then the
@@ -122,10 +122,18 @@ Neighborhood         borough, chosen neighborhood]
                    at least 10 deals
 
                    Section: Chosen neighborhood vs its borough (question 11)
-                   tile: gap % (negative = cheaper than the borough)
+                   headline: gap % (negative = cheaper than the borough)
+                   tiles: [Neighborhood median $/sq ft] [Borough median $/sq ft]
+
+                   Vacant land reads "lot sq ft" wherever buildings read "sq ft".
+                   One qualifying neighborhood: "[name] is the only neighborhood
+                   with at least 10 priced deals", not a ranking.
 
                    Section: Price per sq ft by year (question 12) - line
                    2023 ---- 2024 ---- 2025 ---- 2026
+                   table: Year | Deals | Priced deals | Median $/sq ft
+                   A year with under 10 priced deals: "not enough deals" in
+                   the headline, no rise or fall (AC-22)
 ```
 
 
