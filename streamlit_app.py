@@ -362,8 +362,9 @@ def neighborhood_table(
         sentence,
         f"Every neighborhood with a deal in either year, {period}. "
         f"{measures} Listed by price change, largest rise first. "
-        f"\"{NOT_ENOUGH}\" where either year has fewer than {metrics.MIN_DEALS} deals, or "
-        f"fewer than {metrics.MIN_DEALS} with a price per {unit}.",
+        f"Deal change reads \"{NOT_ENOUGH}\" where either year has fewer than "
+        f"{metrics.MIN_DEALS} deals. Price change and Direction also read it where "
+        f"either year has fewer than {metrics.MIN_DEALS} with a price per {unit}.",
     )
     ordered = hoods.sort_values("price_change_pct", ascending=False, na_position="last")
     table = pd.DataFrame({
@@ -404,6 +405,150 @@ def neighborhood_momentum() -> None:
     heating_cooling_section(hoods, period, measures, unit)
     names = {number: name for name, number in ids.items()}
     neighborhood_table(hoods, names, period, measures, unit)
+    real_sale_note()
+
+
+@st.cache_data(ttl=600)
+def load_type_change():
+    return metrics.property_type_change(db.get_engine())
+
+
+@st.cache_data(ttl=600)
+def load_type_shares(year: int, compare_year: int):
+    return metrics.property_type_shares(db.get_engine(), year, compare_year)
+
+
+SHARE_YEAR = 2026
+SHARE_BEFORE = 2025
+TYPE_PERIOD = "2026 against 2025, 1 January to 30 September, all boroughs"
+TYPE_PRICE = ("Price is each type's median price per square foot (vacant land per lot "
+              "square foot); deals count that type only.")
+NUMBER_WORDS = ["None", "One", "Two", "Three", "Four", "Five"]
+
+
+def is_are(type_name: str) -> str:
+    """"Vacant land is", but "Walk-ups are"."""
+    return "is" if type_name == "Vacant land" else "are"
+
+
+def focus_type(types: pd.DataFrame) -> str | None:
+    """The type with the highest price change: accented on both charts, so a
+    color means the same type across the screen. None if no type can be judged."""
+    judged = types[types["price_change_pct"].notna()]
+    if judged.empty:
+        return None
+    return judged.loc[judged["price_change_pct"].idxmax(), "property_type"]
+
+
+def largest_share(shares: pd.DataFrame) -> pd.Series:
+    """The property type with the most deals, for the tile and the pie headline."""
+    return shares.loc[shares["share_pct"].idxmax()]
+
+
+def mix_overview(types: pd.DataFrame, shares: pd.DataFrame) -> None:
+    """The takeaway and tiles: how many property types are gaining or losing steam."""
+    heating = int((types["label"] == metrics.HEATING).sum())
+    cooling = int((types["label"] == metrics.COOLING).sum())
+    verb = "is" if heating <= 1 else "are"
+    answer = (f"{NUMBER_WORDS[heating]} of {NUMBER_WORDS[len(types)].lower()} property types "
+              f"{verb} heating")
+    if not types["qualifies"].any():
+        answer = "No property type has enough deals to compare"
+    charts.takeaway(
+        answer,
+        f"{TYPE_PERIOD}. {TYPE_PRICE} Heating (gaining steam): price and deals both up; "
+        "cooling (losing steam): both down.",
+    )
+    of_types = f"of {len(types)} property types"
+    largest = largest_share(shares)
+    charts.kpi_row([
+        {"label": "Types gaining steam", "value": heating, "kind": "count", "versus": of_types},
+        {"label": "Types losing steam", "value": cooling, "kind": "count", "versus": of_types},
+        {"label": "Largest share", "value": largest["share_pct"] / 100, "kind": "percent",
+         "versus": (f"{largest['property_type']}; {largest['compare_share_pct']:.1f}% "
+                    f"in {SHARE_BEFORE}")},
+    ])
+
+
+def price_change_section(types: pd.DataFrame) -> None:
+    """Questions 7 and 8: each type's price change, with its Direction label."""
+    judged = types[types["price_change_pct"].notna()]
+    missing = list(types.loc[types["price_change_pct"].isna(), "property_type"])
+    if judged.empty:
+        charts.headline("No property type has enough deals to compare", f"{TYPE_PERIOD}.")
+        charts.nothing_to_show()
+    else:
+        top = judged.loc[judged["price_change_pct"].idxmax()]
+        name, change = top["property_type"], top["price_change_pct"]
+        if change > 0:
+            moved = "rose most in price"
+        elif change < 0:
+            moved = "fell least in price"
+        else:
+            moved = "held its price best"
+        sentence = f"{name} {moved}, {signed_percent(change)}"
+        if top["label"] == metrics.PRICE_UP_DEALS_DOWN:
+            whose = "its" if name == "Vacant land" else "their"
+            sentence += f", while {whose} deals fell {abs(top['deals_change_pct']):.1f}%"
+        caption = (f"Change in median price per square foot, {TYPE_PERIOD}. {TYPE_PRICE} "
+                   "Compare vacant land's change, not its price, with the building types.")
+        if missing:
+            caption += f" Not on the bars, not enough deals: {name_list(missing)}."
+        charts.headline(sentence, caption)
+        bars = judged.assign(change=judged["price_change_pct"] / 100,  # a fraction for the % labels
+                             direction=judged["label"].fillna(NO_LABEL.lower()))
+        charts.show(charts.ranked_bar(bars, "property_type", "change", kind="percent",
+                                      note="direction", highlight=focus_type(types)))
+
+
+def type_table(types: pd.DataFrame) -> None:
+    """Each type's prices, deal counts and Direction behind the bars."""
+    ordered = types.sort_values("price_change_pct", ascending=False, na_position="last")
+    table = pd.DataFrame({
+        "Property type": ordered["property_type"],
+        "$/sq ft 2025": ordered["median_2025"],
+        "$/sq ft 2026": ordered["median_2026"],
+        "Price change": ordered["price_change_pct"].map(change_text),
+        "Deals 2025": ordered["deals_2025"],
+        "Deals 2026": ordered["deals_2026"],
+        "Deal change": ordered["deals_change_pct"].map(change_text),
+        "Direction": [direction_text(label, ok)
+                      for label, ok in zip(ordered["label"], ordered["qualifies"])],
+    })
+    counts = st.column_config.NumberColumn(format="localized")
+    money = {"$/sq ft 2025": "${:,.0f}", "$/sq ft 2026": "${:,.0f}"}
+    st.dataframe(
+        table.style.format(money, na_rep="–"), hide_index=True, width="stretch",
+        column_config={"Deals 2025": counts, "Deals 2026": counts},
+    )
+
+
+def deal_mix_section(shares: pd.DataFrame, focus: str | None) -> None:
+    """Question 9: each type's share of the year's deals."""
+    largest = largest_share(shares)
+    name = largest["property_type"]
+    sentence = f"{name} {is_are(name)} {largest['share_pct']:.1f}% of {SHARE_YEAR} deals"
+    if focus is not None and focus != name:
+        share = shares.set_index("property_type").loc[focus, "share_pct"]
+        sentence += f"; {focus.lower()} {is_are(focus)} {share:.1f}%"
+    charts.headline(
+        sentence,
+        f"Share of deals by property type, 1 January to 30 September {SHARE_YEAR}, "
+        f"all boroughs: {shares['deals'].sum():,} deals across the five types.",
+    )
+    slices = shares.assign(share=shares["share_pct"] / 100)  # a fraction for the % labels
+    charts.show(charts.share_pie(slices, "property_type", "share", highlight=focus))
+
+
+def property_mix() -> None:
+    """Screen 3: which property types are buyers still paying up for?"""
+    st.title("Property mix")
+    types = load_type_change()
+    shares = load_type_shares(SHARE_YEAR, SHARE_BEFORE)
+    mix_overview(types, shares)
+    price_change_section(types)
+    type_table(types)  # the figures behind the bars, in the same section
+    deal_mix_section(shares, focus_type(types))
     real_sale_note()
 
 
@@ -543,6 +688,7 @@ def best_value() -> None:
 SCREENS = {
     "Market recovery": market_recovery,
     "Neighborhood momentum": neighborhood_momentum,
+    "Property mix": property_mix,
     "Best value": best_value,
 }
 SCREENS[st.sidebar.radio("Screen", list(SCREENS))]()

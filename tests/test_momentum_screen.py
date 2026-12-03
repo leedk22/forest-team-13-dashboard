@@ -193,8 +193,15 @@ def test_ac11_momentum_screen(screen, independent):
                 for column, value in (("Price change", expected["price_change_pct"]),
                                       ("Deal change", expected["deals_change_pct"]))
             )
-        # AC-4: fewer than 10 deals reads "not enough deals", no label.
-        return (all(pd.isna(row[c]) for c in ("Price change", "Deal change"))
+        # AC-4: too few priced deals leaves the price change empty (shown as
+        # "Not enough deals") and gives no label; the deal change needs only 10
+        # deals in each year. Changed during #40, approved by Levi Whitener;
+        # combined with #42's number cells, approved by Darcelle Lee.
+        if expected["deals_change_pct"] is not None and not math.isnan(expected["deals_change_pct"]):
+            deal_ok = row["Deal change"] == round(expected["deals_change_pct"], 1)
+        else:
+            deal_ok = pd.isna(row["Deal change"])
+        return (deal_ok and pd.isna(row["Price change"])
                 and _direction(row["Direction"]) is None)
 
     for key, expected in independent.iterrows():
