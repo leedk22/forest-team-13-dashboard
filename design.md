@@ -92,7 +92,14 @@ Borough            Takeaway: "Four of five property types are heating"
                    ranked bars of price change %, Direction label on each
                    Offices        ########## +11.9%  heating
                    ...
-                   Vacant land    #######    +12.8%  price up, deals down
+                   Vacant land    #######    +12.8%  price up on falling deals
+                   table under the bars: Property type | $/sq ft 2025 |
+                   $/sq ft 2026 | Price change | Deals 2025 | Deals 2026 |
+                   Deal change | Direction (vacant land per lot square foot;
+                   added by Noah Sanders, Design Lead, during #20)
+                   Colors: the type with the highest price change is accented
+                   on both the bars and the pie; the others are neutral on both
+                   Largest share tile: compared with the same type's 2025 share
 
                    Section: Mix of deals (question 9)  - pie
                    Year [2026 v]  (dropdown on the pie only)

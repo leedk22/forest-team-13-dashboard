@@ -98,6 +98,7 @@ def ranked_bar(
     detail: str | None = None,
     detail_words: str = "",
     detail_kind: str = "money",
+    note: str | None = None,
 ) -> go.Figure:
     """Items ranked by size: horizontal bars, largest at the top.
 
@@ -107,6 +108,8 @@ def ranked_bar(
     negative at the top, highlighted unless another item is named.
     detail names a second column shown on hover after detail_words, such as
     each neighborhood's price per square foot behind its bar.
+    note names a column of words written on each bar after its value, such as
+    a property type's Direction label; the values then carry their sign.
     """
     data = df.nsmallest(top, value) if smallest else df.nlargest(top, value)
     focus = highlight if highlight is not None else data.iloc[0][label]
@@ -127,12 +130,21 @@ def ranked_bar(
             hovertemplate=(f"%{{y}}: %{{x:{d3}}}<br>{detail_words} "
                            f"%{{customdata:{extra}}}<extra></extra>"),
         )
+    if note is not None:
+        sign = "+" if kind == "percent" else ""
+        fig.update_traces(text=data[note].tolist(),
+                          texttemplate=f"%{{x:{sign}{d3}}}  %{{text}}")
     fig.update_yaxes(categoryorder="total descending" if smallest else "total ascending",
                      title=None)
     fig.update_xaxes(visible=False, rangemode="tozero")
     if (data[value] < 0).any():
         # Room left of the longest negative bar for its value label.
         fig.update_xaxes(range=[data[value].min() * 1.35, max(0, data[value].max()) * 1.1])
+    if note is not None:
+        # Room beyond the longest bar, on either side, for its value and words.
+        low, high = min(0, data[value].min()), max(0, data[value].max())
+        room = (high - low) * 0.9
+        fig.update_xaxes(range=[low - room if low < 0 else 0, high + room if high > 0 else 0])
     return _house(fig, height=max(240, 34 * len(data) + 60))
 
 
@@ -169,7 +181,8 @@ def points(change: float) -> str:
 
 
 def share_pie(
-    df: pd.DataFrame, label: str, value: str, change: str | None = None
+    df: pd.DataFrame, label: str, value: str, change: str | None = None,
+    highlight: str | None = None,
 ) -> go.Figure:
     """Shares of a whole as a pie, every slice labeled with its percentage.
 
@@ -179,6 +192,8 @@ def share_pie(
     the rest step through neutrals. change, if given, names a column of share
     changes in fractions (0.026 is 2.6 points); each slice label then adds
     "▲ 2.6 pts", "▼ 1.1 pts" or, when unchanged, "– 0.0 pts".
+    highlight names the slice to accent so it matches another chart on the
+    screen; every other slice is then the same neutral as that chart's bars.
     """
     data = df.sort_values(value, ascending=False).reset_index(drop=True)
     names = data[label]
@@ -189,6 +204,8 @@ def share_pie(
         ]
     greys = ["#8E959C", "#B4BAC1", "#CDD1D6", "#E1E4E8", "#EEF0F2"]
     colors = [ACCENT] + [greys[min(i, len(greys) - 1)] for i in range(len(data) - 1)]
+    if highlight is not None:
+        colors = [ACCENT if n == highlight else NEUTRAL for n in data[label]]
     fig = go.Figure(
         go.Pie(
             labels=names,
