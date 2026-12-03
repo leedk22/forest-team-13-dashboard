@@ -518,18 +518,24 @@ def type_table(types: pd.DataFrame) -> None:
         "Property type": ordered["property_type"],
         "$/sq ft 2025": ordered["median_2025"],
         "$/sq ft 2026": ordered["median_2026"],
-        "Price change": ordered["price_change_pct"].map(change_text),
+        # Numbers, not text, so that sorting the table orders them by size.
+        "Price change": change_number(ordered["price_change_pct"]),
         "Deals 2025": ordered["deals_2025"],
         "Deals 2026": ordered["deals_2026"],
-        "Deal change": ordered["deals_change_pct"].map(change_text),
+        "Deal change": change_number(ordered["deals_change_pct"]),
         "Direction": [direction_text(label, ok)
                       for label, ok in zip(ordered["label"], ordered["qualifies"])],
     })
     counts = st.column_config.NumberColumn(format="localized")
     money = {"$/sq ft 2025": "${:,.0f}", "$/sq ft 2026": "${:,.0f}"}
+    changes = ["Price change", "Deal change"]
+    percent = st.column_config.NumberColumn(format="%+.1f%%")
+    styled = (table.style.format(money, na_rep="–")
+              .format("{:+.1f}%", subset=changes, na_rep=NOT_ENOUGH))
     st.dataframe(
-        table.style.format(money, na_rep="–"), hide_index=True, width="stretch",
-        column_config={"Deals 2025": counts, "Deals 2026": counts},
+        styled, hide_index=True, width="stretch", placeholder=NOT_ENOUGH,
+        column_config={"Deals 2025": counts, "Deals 2026": counts,
+                       **{column: percent for column in changes}},
     )
 
 

@@ -17,10 +17,11 @@ this screen's pie shows 2026.
 import json
 from pathlib import Path
 
+import pandas as pd
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from test_momentum_screen import _number, _values, _words
+from test_momentum_screen import NOT_ENOUGH, _number, _values, _words
 from test_property_type_change import TYPES, _independent_change, _independent_shares
 
 APP = Path(__file__).resolve().parent.parent / "streamlit_app.py"
@@ -258,3 +259,25 @@ def test_ac17_mix_headline_total_and_comparison(screen, engine, shares_2026):
     assert round(float(before["Walk-ups"]), 1) == 56.7
     assert _metric(screen, "largest share").delta == (
         f"Walk-ups; {before['Walk-ups']:.1f}% in 2025")
+
+
+def test_ac15_mix_table_sorts_as_numbers(screen, independent):
+    """AC-15, #48: sorting by Price change or Deal change puts the largest
+    change first (+12.8% above +7.5%), because the cells hold numbers; they
+    still read with a sign and a percent mark, and an empty cell reads "Not
+    enough deals"."""
+    _on_screen(screen)
+    table = _table(screen)
+    (element,) = [d for d in screen.dataframe if "Property type" in d.value.columns
+                  and "Direction" in d.value.columns]
+    columns = json.loads(element.proto.columns or "{}")
+    for column, source in (("Price change", "price_change_pct"),
+                           ("Deal change", "deals_change_pct")):
+        assert pd.api.types.is_numeric_dtype(table[column]), f"{column} is stored as text"
+        expected = independent[source].dropna().sort_values(ascending=False)
+        shown = table[column].dropna().sort_values(ascending=False)
+        assert list(shown.index) == list(expected.index), column
+        assert list(shown) == [round(float(v), 1) for v in expected], column
+        assert columns[column]["type_config"]["format"] == "%+.1f%%", column
+    assert element.proto.placeholder == NOT_ENOUGH.capitalize()
+
