@@ -213,7 +213,9 @@ def test_ac11_momentum_screen(screen, independent):
 def test_ac11_momentum_table_sorts_as_numbers(screen, independent):
     """AC-11, #42: sorting by Price change or Deal change puts the largest
     change first (+64.2% above +9%), because the cells hold numbers; they
-    still read with a sign and a percent mark."""
+    still read with a sign and a percent mark. Every change the independent
+    calculation gives is expected, including the deal changes #40 shows for
+    neighborhoods short of priced deals (approved by Darcelle Lee)."""
     _on_screen(screen)
     table = _table(screen)
     columns = json.loads(_table_element(screen).proto.columns or "{}")
@@ -221,7 +223,7 @@ def test_ac11_momentum_table_sorts_as_numbers(screen, independent):
                            ("Deal change", "deals_change_pct")):
         assert pd.api.types.is_numeric_dtype(table[column]), f"{column} is stored as text"
         shown = table[column].dropna().sort_values(ascending=False)
-        expected = independent.loc[independent["qualifies"].astype(bool), source]
+        expected = independent[source].dropna()
         assert list(shown) == sorted((round(float(v), 1) for v in expected), reverse=True)
         assert columns[column]["type_config"]["format"] == "%+.1f%%", column
     qualifying = independent[independent["qualifies"].astype(bool)]
