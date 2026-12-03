@@ -78,8 +78,14 @@ def _independent_table(engine) -> pd.DataFrame:
             row[f"median_{year}"] = prices.median() if len(prices) else math.nan
         qualifies = min(row["deals_2025"], row["deals_2026"], row["priced_2025"], row["priced_2026"]) >= 10
         row["qualifies"] = qualifies
-        if qualifies:
+        # AC-4 (changed during #40, approved by Levi Whitener): the deal change
+        # needs 10 deals in each year; the price change and label also need 10
+        # priced deals in each year.
+        if min(row["deals_2025"], row["deals_2026"]) >= 10:
             row["deals_change_pct"] = (row["deals_2026"] - row["deals_2025"]) / row["deals_2025"] * 100
+        else:
+            row["deals_change_pct"] = math.nan
+        if qualifies:
             row["price_change_pct"] = (row["median_2026"] - row["median_2025"]) / row["median_2025"] * 100
             dp, pp = row["deals_change_pct"], row["price_change_pct"]
             if dp == 0 or pp == 0:
@@ -93,7 +99,7 @@ def _independent_table(engine) -> pd.DataFrame:
             else:
                 row["label"] = DEALS_UP
         else:
-            row["deals_change_pct"] = row["price_change_pct"] = math.nan
+            row["price_change_pct"] = math.nan
             row["label"] = None
         rows.append(row)
     return pd.DataFrame(rows).merge(names, on="neighborhood_id")

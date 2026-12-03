@@ -362,8 +362,9 @@ def neighborhood_table(
         sentence,
         f"Every neighborhood with a deal in either year, {period}. "
         f"{measures} Listed by price change, largest rise first. "
-        f"\"{NOT_ENOUGH}\" where either year has fewer than {metrics.MIN_DEALS} deals, or "
-        f"fewer than {metrics.MIN_DEALS} with a price per {unit}.",
+        f"Deal change reads \"{NOT_ENOUGH}\" where either year has fewer than "
+        f"{metrics.MIN_DEALS} deals. Price change and Direction also read it where "
+        f"either year has fewer than {metrics.MIN_DEALS} with a price per {unit}.",
     )
     ordered = hoods.sort_values("price_change_pct", ascending=False, na_position="last")
     table = pd.DataFrame({

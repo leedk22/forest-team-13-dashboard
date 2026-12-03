@@ -83,10 +83,16 @@ def _independent_change(engine, borough_id: int | None = None) -> pd.DataFrame:
         row["qualifies"] = (
             min(row["deals_2025"], row["deals_2026"], row["priced_2025"], row["priced_2026"]) >= 10
         )
-        if row["qualifies"]:
+        # AC-4 (changed during #40, approved by Levi Whitener): the deal change
+        # needs 10 deals in each year; the price change and label also need 10
+        # priced deals in each year.
+        dp = math.nan
+        if min(row["deals_2025"], row["deals_2026"]) >= 10:
             dp = (row["deals_2026"] - row["deals_2025"]) / row["deals_2025"] * 100
+        row["deals_change_pct"] = dp
+        if row["qualifies"]:
             pp = (row["median_2026"] - row["median_2025"]) / row["median_2025"] * 100
-            row["deals_change_pct"], row["price_change_pct"] = dp, pp
+            row["price_change_pct"] = pp
             if dp == 0 or pp == 0:
                 row["label"] = None
             elif pp > 0 and dp > 0:
@@ -98,7 +104,7 @@ def _independent_change(engine, borough_id: int | None = None) -> pd.DataFrame:
             else:
                 row["label"] = DEALS_UP
         else:
-            row["deals_change_pct"] = row["price_change_pct"] = math.nan
+            row["price_change_pct"] = math.nan
             row["label"] = None
         rows.append(row)
     return pd.DataFrame(rows)
