@@ -338,6 +338,11 @@ def change_text(value: float) -> str:
     return NOT_ENOUGH if pd.isna(value) else f"{value:+.1f}%"
 
 
+def change_number(values: pd.Series) -> pd.Series:
+    """Percent changes to one decimal as numbers; empty when too few deals."""
+    return values.astype(float).map(lambda value: round(value, 1))
+
+
 def direction_text(label: str | None, qualifies: bool) -> str:
     """The Direction cell: the label; "No label" when price or deals are flat;
     "Not enough deals" when there are too few to judge."""
@@ -370,8 +375,9 @@ def neighborhood_table(
     table = pd.DataFrame({
         "Neighborhood": ordered["neighborhood_name"],
         "Borough": ordered["borough_id"].map(borough_names),
-        "Price change": ordered["price_change_pct"].map(change_text),
-        "Deal change": ordered["deals_change_pct"].map(change_text),
+        # Numbers, not text, so that sorting the table orders them by size.
+        "Price change": change_number(ordered["price_change_pct"]),
+        "Deal change": change_number(ordered["deals_change_pct"]),
         "Direction": [direction_text(label, ok)
                       for label, ok in zip(ordered["label"], ordered["qualifies"])],
     })
@@ -386,7 +392,11 @@ def neighborhood_table(
     if table.empty:
         charts.nothing_to_show("these filters" if choice == ALL_DIRECTIONS else f"\"{choice}\"")
     else:
-        st.dataframe(table, hide_index=True, width="stretch")
+        percent = st.column_config.NumberColumn(format="%+.1f%%")
+        st.dataframe(
+            table, hide_index=True, width="stretch", placeholder=NOT_ENOUGH,
+            column_config={"Price change": percent, "Deal change": percent},
+        )
 
 
 def neighborhood_momentum() -> None:

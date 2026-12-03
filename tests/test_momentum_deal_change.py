@@ -9,6 +9,9 @@ direction label, but it does have a deal change.
 
 Figures come from the independent query in test_momentum_filter.py (deals
 rebuilt with window functions, not the GROUP BY in dashboard/metrics.py).
+
+During #42 the change cells became numbers, left empty (shown as "Not enough
+deals") when there are too few deals. Changed with Darcelle Lee's approval.
 """
 
 import math
@@ -17,7 +20,7 @@ import pandas as pd
 
 from dashboard import metrics
 from test_momentum_filter import ALL_TYPES, BOROUGHS, _independent, _rows, screens  # noqa: F401
-from test_momentum_screen import NOT_ENOUGH, _direction, _number
+from test_momentum_screen import _blanks_read_not_enough, _direction
 
 # The Issue's list: with all property types, each borough viewed on its own.
 PRICE_RULE_ONLY = {
@@ -53,11 +56,12 @@ def test_ac4_deal_change_shows_when_only_price_rule_fails(engine, screens):  # n
     assert queens[sunnyside]["deals"] == (10, 10)
     assert queens[sunnyside]["priced"] == (9, 10)
 
-    row = _rows(screens("Queens", ALL_TYPES))[sunnyside]
-    assert str(row["Deal change"]).endswith("%"), row["Deal change"]
-    assert _number(row["Deal change"]) == 0.0
-    assert str(row["Price change"]).lower() == NOT_ENOUGH
+    app = screens("Queens", ALL_TYPES)
+    row = _rows(app)[sunnyside]
+    assert row["Deal change"] == 0.0
+    assert pd.isna(row["Price change"])
     assert _direction(row["Direction"]) is None
+    _blanks_read_not_enough(app)
 
 
 def test_ac4_deal_change_reconciles_for_every_priced_short_neighborhood(engine, screens):  # noqa: F811
@@ -74,10 +78,8 @@ def test_ac4_deal_change_reconciles_for_every_priced_short_neighborhood(engine, 
                 continue
             found.add(key)
             row = rows[key]
-            shown = str(row["Deal change"])
-            assert shown.endswith("%"), (key, shown)
-            assert _number(shown) == round(_expected_deal_change(figures), 1), key
-            assert str(row["Price change"]).lower() == NOT_ENOUGH, key
+            assert row["Deal change"] == round(_expected_deal_change(figures), 1), key
+            assert pd.isna(row["Price change"]), key
             assert _direction(row["Direction"]) is None, key
     assert found == PRICE_RULE_ONLY
 
@@ -94,8 +96,8 @@ def test_ac4_deal_change_still_hidden_when_deals_are_short(engine, screens):  # 
                 continue
             short += 1
             row = rows[key]
-            assert str(row["Deal change"]).lower() == NOT_ENOUGH, key
-            assert str(row["Price change"]).lower() == NOT_ENOUGH, key
+            assert pd.isna(row["Deal change"]), key
+            assert pd.isna(row["Price change"]), key
             assert _direction(row["Direction"]) is None, key
     assert short > 0
 

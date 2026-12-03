@@ -12,12 +12,14 @@ two neighborhoods named Sunnyside can be told apart. For a neighborhood with
 and the missing label only; the deal change cell is the subject of #40.
 """
 
+import pandas as pd
 import pytest
 from streamlit.testing.v1 import AppTest
 
 from dashboard import metrics
 from test_momentum_screen import (
-    APP, NOT_ENOUGH, SCREEN, _bar_charts, _direction, _number, _on_screen, _same_pct, _tile,
+    APP, SCREEN, _bar_charts, _blanks_read_not_enough, _direction, _number, _on_screen,
+    _same_pct, _tile,
 )
 
 COLUMNS = ["Neighborhood", "Borough", "Price change", "Deal change", "Direction"]
@@ -153,16 +155,17 @@ def _rows(app) -> dict:
 
 
 def _check_too_few(rows: dict, expected: dict) -> None:
-    """AC-4: every group short of either 10-deal minimum reads "not enough
-    deals" for its price change and has no direction label."""
+    """AC-4: every group short of either 10-deal minimum has an empty price
+    change (shown as "Not enough deals") and no direction label. Cells changed
+    from text to empty during #42 with Darcelle Lee's approval."""
     for key, figures in expected.items():
         if figures["qualifies"]:
             continue
         row = rows[key]
-        assert str(row["Price change"]).lower() == NOT_ENOUGH, key
+        assert pd.isna(row["Price change"]), key
         assert _direction(row["Direction"]) is None, key
         if min(figures["deals"]) < 10:
-            assert str(row["Deal change"]).lower() == NOT_ENOUGH, key
+            assert pd.isna(row["Deal change"]), key
 
 
 def test_ac4_momentum_filter(engine, screens):
@@ -177,6 +180,7 @@ def test_ac4_momentum_filter(engine, screens):
     rows = _rows(app)
     assert {borough for _, borough in rows} == {"Queens"}
     _check_too_few(rows, queens)
+    _blanks_read_not_enough(app)
     assert all("SUNNYSIDE" not in chart for chart in _bar_charts(app))
 
     walkups = _independent(engine, "Brooklyn", "Walk-ups")
