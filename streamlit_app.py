@@ -9,10 +9,13 @@ Filters (dropdowns, sliders, dates) pass values to the queries as parameters.
 
 import pandas as pd
 import streamlit as st
+from sqlalchemy import exc
 
 from dashboard import charts, db, metrics
 
 st.set_page_config(page_title="NYC acquisitions", layout="wide")
+# A tile's comparison wraps onto a second line instead of being cut off.
+st.html("<style>[data-testid='stMetricDelta'] * {white-space: normal !important;}</style>")
 
 BOROUGH_ORDER = ["Manhattan", "Brooklyn", "Queens", "Bronx", "Staten Island"]
 ALL_TYPES = "All types"
@@ -90,7 +93,9 @@ def name_list(names: list[str]) -> str:
 
 def against(now: float, then: float, kind: str) -> str:
     """The two figures behind a percent change tile: "$380 against $373"."""
-    return f"{charts.fmt(now, kind)} against {charts.fmt(then, kind)}"
+    text = f"{charts.fmt(now, kind)} against {charts.fmt(then, kind)}"
+    # Two unescaped dollar signs would be read as markup and garble the tile.
+    return text.replace("$", "\\$")
 
 
 def recovery_takeaway(boroughs: pd.DataFrame) -> str:
@@ -113,21 +118,23 @@ def money_text(value: float) -> str:
     return charts.fmt(value, "money")
 
 
-def borough_table(boroughs: pd.DataFrame) -> None:
+def borough_table(boroughs: pd.DataFrame, choice: str) -> None:
     """Question 5: each borough's 2026 beside its 2023, with the verdict."""
+    unit = value_unit(choice)
+    before, after = f"$/{unit} 2023", f"$/{unit} 2026"
     table = pd.DataFrame({
         "Borough": boroughs["borough_name"],
         "Deals 2023": boroughs["deals_2023"],
         "Deals 2026": boroughs["deals_2026"],
         "Deal change": boroughs["deals_change_pct"].map(signed_percent),
-        "$/sq ft 2023": boroughs["median_2023"].round(2),
-        "$/sq ft 2026": boroughs["median_2026"].round(2),
+        before: boroughs["median_2023"].round(2),
+        after: boroughs["median_2026"].round(2),
         "Price change": boroughs["price_change_pct"].map(signed_percent),
         "Verdict": boroughs["verdict"].str.capitalize(),
     })
     counts = st.column_config.NumberColumn(format="localized")
     # A Styler writes $1,234 on screen while the column stays a sortable number.
-    money = {"$/sq ft 2023": money_text, "$/sq ft 2026": money_text}
+    money = {before: money_text, after: money_text}
     st.dataframe(
         table.style.format(money, na_rep="\u2013"), hide_index=True, width="stretch",
         column_config={"Deals 2023": counts, "Deals 2026": counts},
@@ -159,11 +166,11 @@ def overview(boroughs: pd.DataFrame, then: pd.Series, now: pd.Series, choice: st
          "delta": now["deals"] - then["deals"], "versus": "vs 2023"},
         {"label": "Deals vs 2023", "value": deals_change, "kind": "percent",
          "versus": against(now["deals"], then["deals"], "count")},
-        {"label": "2026 median price per sq ft", "value": now["median_price_per_sq_ft"],
+        {"label": f"2026 median price per {value_unit(choice)}", "value": now["median_price_per_sq_ft"],
          "kind": "money",
          "delta": now["median_price_per_sq_ft"] - then["median_price_per_sq_ft"],
          "versus": "vs 2023"},
-        {"label": "Price per sq ft vs 2023", "value": price_change, "kind": "percent",
+        {"label": f"Price per {value_unit(choice)} vs 2023", "value": price_change, "kind": "percent",
          "versus": against(now["median_price_per_sq_ft"], then["median_price_per_sq_ft"],
                            "money")},
     ])
@@ -194,7 +201,7 @@ def trend_sections(years: pd.DataFrame, then: pd.Series, now: pd.Series, choice:
     )
     charts.show(charts.trend_line(years, "year", "deals", kind="count"))
     charts.headline(
-        f"Median price per square foot went from {charts.fmt(then['median_price_per_sq_ft'], 'money')} "
+        f"Median price per {area_unit(choice)} went from {charts.fmt(then['median_price_per_sq_ft'], 'money')} "
         f"to {charts.fmt(now['median_price_per_sq_ft'], 'money')}",
         f"{type_words(choice)[1].capitalize()}, {period}.",
     )
@@ -224,7 +231,7 @@ def borough_section(boroughs: pd.DataFrame, choice: str) -> None:
         f"Each borough, 2026 against 2023, 1 January to 30 September. Deals count "
         f"{type_words(choice)[0]}; price is the {type_words(choice)[1]}.",
     )
-    borough_table(boroughs)
+    borough_table(boroughs, choice)
 
 
 def market_recovery() -> None:
@@ -849,4 +856,9 @@ SCREENS = {
     "Property mix": property_mix,
     "Best value": best_value,
 }
-SCREENS[st.sidebar.radio("Screen", list(SCREENS))]()
+screen = SCREENS[st.sidebar.radio("Screen", list(SCREENS))]
+try:
+    screen()
+except (exc.OperationalError, exc.TimeoutError):
+    # AC-23: unreachable, busy or timed out. Other errors are bugs and still show.
+    st.error("Couldn't load the data, please try again.")
