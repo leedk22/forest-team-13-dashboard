@@ -210,7 +210,9 @@ def test_ac19_value_screen(engine, screen, deals):
     gap = (hood_median - borough_median) / borough_median * 100
     assert (len(borough), round(borough_median, 2), round(gap, 1)) == (578, 407.42, -39.2)
 
-    assert round(_tile(screen, "Borough median"), 2) == round(borough_median, 2) == 407.42
+    # The tile shows whole dollars (design.md, Numbers); the exact $407.42 is
+    # proved above. Locked-test change approved by Gibson Kete in PR #39.
+    assert round(_tile(screen, "Borough median")) == round(borough_median) == 407
     assert round(_tile(screen, "Gap"), 1) == round(gap, 1) == -39.2
     assert re.search(r"\b578\b", _everything(screen)), "The 578 Brooklyn walk-up deals"
 
