@@ -64,9 +64,14 @@ def kpi_row(tiles: list[dict]) -> None:
     Each tile is {"label", "value", "kind"} plus, optionally, "delta" (the
     change against the comparison, same kind, written to the same precision
     as the value) and "versus" (what it is compared with, such as "vs last
-    year").
+    year"). A tile with "versus" but no "delta" shows the comparison in words,
+    without an arrow ("of 40 with enough deals").
     """
     for column, tile in zip(st.columns(len(tiles)), tiles):
+        if tile.get("delta") is None and tile.get("versus"):
+            column.metric(tile["label"], fmt(tile["value"], tile["kind"]), tile["versus"],
+                          delta_color="off", delta_arrow="off")
+            continue
         delta = None
         if tile.get("delta") is not None:
             sign = "+" if float(tile["delta"]) >= 0 else "-"
