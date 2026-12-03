@@ -36,6 +36,12 @@ def load_momentum(borough_id: int | None = None, category_ids: tuple[int, ...] |
                                        category_ids=category_ids)
 
 
+def borough_ids() -> dict[str, int]:
+    """Each borough's database number, by name."""
+    boroughs = load_recovery()
+    return dict(zip(boroughs["borough_name"], boroughs["borough_id"].astype(int).tolist()))
+
+
 def property_type_filter() -> str:
     """The sidebar dropdown: all five property types, or one."""
     return st.sidebar.selectbox("Property type", [ALL_TYPES, *metrics.PROPERTY_TYPES])
@@ -225,8 +231,8 @@ def momentum_words(borough: str, choice: str) -> tuple[str, str]:
     """How the captions name the filters: (the period and scope, the measures)."""
     which, price = type_words(choice)
     types = "all property types" if choice == ALL_TYPES else which
-    where = "" if borough == ALL_BOROUGHS else f"{borough} only, "
-    return (f"2026 against 2025, 1 January to 30 September, {where}{types}",
+    scope = "" if borough == ALL_BOROUGHS else f"{borough} only, "
+    return (f"2026 against 2025, 1 January to 30 September, {scope}{types}",
             f"Price is the {price}; deals count {which.removesuffix(' only')}.")
 
 
@@ -235,10 +241,10 @@ def momentum_overview(hoods: pd.DataFrame, borough: str, period: str, measures: 
     heating = int((hoods["label"] == metrics.HEATING).sum())
     cooling = int((hoods["label"] == metrics.COOLING).sum())
     qualifying = int(hoods["qualifies"].sum())
-    where = "" if borough == ALL_BOROUGHS else f"In {borough}, "
+    lead_in = "" if borough == ALL_BOROUGHS else f"In {borough}, "
     noun = "neighborhood is" if heating == 1 else "neighborhoods are"
     charts.takeaway(
-        f"{where}{heating} {noun} heating, {cooling} cooling",
+        f"{lead_in}{heating} {noun} heating, {cooling} cooling",
         f"{period}. {measures} Heating: price and deals both up; "
         f"cooling: both down. Counted over the {qualifying} of {len(hoods)} neighborhoods "
         f"with at least {metrics.MIN_DEALS} deals, and {metrics.MIN_DEALS} priced deals, "
@@ -350,18 +356,18 @@ def neighborhood_table(
 def neighborhood_momentum() -> None:
     """Screen 2: which neighborhoods are heating up or cooling off?"""
     st.title("Neighborhood momentum")
-    boroughs = load_recovery().set_index("borough_name")["borough_id"]
+    ids = borough_ids()
     borough = st.sidebar.selectbox("Borough", [ALL_BOROUGHS, *BOROUGH_ORDER])
     choice = property_type_filter()
     hoods = load_momentum(
-        None if borough == ALL_BOROUGHS else int(boroughs[borough]),
+        None if borough == ALL_BOROUGHS else ids[borough],
         None if choice == ALL_TYPES else metrics.PROPERTY_TYPES[choice],
     )
     period, measures = momentum_words(borough, choice)
     momentum_overview(hoods, borough, period, measures)
     heating_cooling_section(hoods, period, measures)
-    borough_names = {int(number): name for name, number in boroughs.items()}
-    neighborhood_table(hoods, borough_names, period, measures)
+    names = {number: name for name, number in ids.items()}
+    neighborhood_table(hoods, names, period, measures)
     real_sale_note()
 
 
@@ -475,12 +481,11 @@ def best_value() -> None:
     and vacant land per lot square foot, so the two are never mixed here.
     """
     st.title("Best value")
-    boroughs = load_recovery()
     borough = st.sidebar.selectbox("Borough", BOROUGH_ORDER, index=BOROUGH_ORDER.index("Brooklyn"))
     choice = st.sidebar.selectbox("Property type", list(metrics.PROPERTY_TYPES))
     category_ids = metrics.PROPERTY_TYPES[choice]
     type_name, price = type_words(choice)
-    borough_id = int(boroughs.set_index("borough_name").loc[borough, "borough_id"])
+    borough_id = borough_ids()[borough]
 
     ranking = load_value_ranking(borough_id, category_ids)
     if ranking.empty:
