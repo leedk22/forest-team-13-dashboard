@@ -40,6 +40,11 @@ def fmt(value, kind: str) -> str:
     return _PY[_kind(kind, float(value))].format(float(value))
 
 
+def _mixed_money(values, kind: str) -> bool:
+    """Money on both sides of $10, so each label has to be written on its own."""
+    return kind == "money" and values.abs().min() < 10 <= values.abs().max()
+
+
 def headline(takeaway: str, note: str = "") -> None:
     """A section's headline: the takeaway as a sentence, then what it measures.
 
@@ -62,8 +67,8 @@ def kpi_row(tiles: list[dict]) -> None:
     """A row of headline numbers, each against a comparison.
 
     Each tile is {"label", "value", "kind"} plus, optionally, "delta" (the
-    change against the comparison, same kind, written to the same precision
-    as the value) and "versus" (what it is compared with, such as "vs last
+    change against the comparison, same kind, with cents when it or the value
+    is under $10) and "versus" (what it is compared with, such as "vs last
     year"). A tile with "versus" but no "delta" shows the comparison in words,
     without an arrow ("of 40 with enough deals").
     """
@@ -75,7 +80,8 @@ def kpi_row(tiles: list[dict]) -> None:
         delta = None
         if tile.get("delta") is not None:
             sign = "+" if float(tile["delta"]) >= 0 else "-"
-            precision = _kind(tile["kind"], float(tile["value"]))
+            smaller = min(abs(float(tile["value"])), abs(float(tile["delta"])))
+            precision = _kind(tile["kind"], smaller)
             delta = sign + _PY[precision].format(abs(float(tile["delta"])))
             if tile.get("versus"):
                 delta += f" {tile['versus']}"
@@ -134,6 +140,19 @@ def ranked_bar(
         sign = "+" if kind == "percent" else ""
         fig.update_traces(text=data[note].tolist(),
                           texttemplate=f"%{{x:{sign}{d3}}}  %{{text}}")
+    each_value = _mixed_money(data[value], kind) and note is None
+    each_detail = detail is not None and _mixed_money(data[detail], detail_kind)
+    if each_value or each_detail:
+        shown = "%{text}" if each_value else f"%{{x:{d3}}}"
+        if each_value:
+            fig.update_traces(text=[fmt(v, kind) for v in data[value]], texttemplate=shown)
+        hover = f"%{{y}}: {shown}"
+        if each_detail:
+            fig.update_traces(customdata=[fmt(v, detail_kind) for v in data[detail]])
+            hover += f"<br>{detail_words} %{{customdata}}"
+        elif detail is not None:
+            hover += f"<br>{detail_words} %{{customdata:{extra}}}"
+        fig.update_traces(hovertemplate=hover + "<extra></extra>")
     fig.update_yaxes(categoryorder="total descending" if smallest else "total ascending",
                      title=None)
     fig.update_xaxes(visible=False, rangemode="tozero")
@@ -157,6 +176,9 @@ def trend_line(df: pd.DataFrame, date: str, value: str, kind: str = "money") -> 
         line={"color": ACCENT, "width": 3},
         hovertemplate=f"%{{x}}: %{{y:{d3}}}<extra></extra>",
     )
+    if _mixed_money(data[value], kind):
+        fig.update_traces(customdata=[fmt(v, kind) for v in data[value]],
+                          hovertemplate="%{x}: %{customdata}<extra></extra>")
     last = data.iloc[-1]
     fig.add_annotation(
         x=last[date], y=last[value], text=fmt(last[value], kind),

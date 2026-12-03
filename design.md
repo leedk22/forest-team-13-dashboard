@@ -151,7 +151,10 @@ change, with this file updated in the same commit.
 - Then one section per framed question, in the order the stakeholder's
   decision needs them.
 - Filters sit in the sidebar and apply to the whole screen. Their defaults
-  show the most recent complete period.
+  show the most recent complete period. Two filters sit beside the one thing
+  they narrow instead: the Direction dropdown on Screen 2's table (question 3),
+  named in that table's caption, and the Year and Compare with dropdowns on
+  Screen 3's pie (question 9).
 - The cover page, where the app opens, is the exception to the rules above:
   it shows the database's name and the stakeholder brief, word for word, and
   needs no takeaway, headline numbers, or filters. How it looks is the

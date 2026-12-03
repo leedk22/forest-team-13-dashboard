@@ -381,14 +381,24 @@ def neighborhood_table(
         lead = mixed.loc[mixed["price_change_pct"].idxmax()]
         sentence += (f", led by {lead['neighborhood_name']} "
                      f"({signed_percent(lead['price_change_pct'])} price)")
-    charts.headline(
-        sentence,
+    heading = st.container()  # the headline goes above the dropdown, written once it is read
+    # Question 3: narrow this table (only) to one Direction label.
+    labels = [metrics.HEATING, metrics.COOLING, metrics.DEALS_UP_PRICE_DOWN,
+              metrics.PRICE_UP_DEALS_DOWN]
+    choice = st.selectbox(
+        "Direction", [ALL_DIRECTIONS, *(l.capitalize() for l in labels), NO_LABEL, NOT_ENOUGH]
+    )
+    shown = "all directions" if choice == ALL_DIRECTIONS else f"\"{choice}\""
+    caption = (
         f"Every neighborhood with a deal in either year, {period}. "
         f"{measures} Listed by price change, largest rise first. "
         f"Deal change reads \"{NOT_ENOUGH}\" where either year has fewer than "
         f"{metrics.MIN_DEALS} deals. Price change and Direction also read it where "
-        f"either year has fewer than {metrics.MIN_DEALS} with a price per {unit}.",
+        f"either year has fewer than {metrics.MIN_DEALS} with a price per {unit}. "
+        f"Direction filter, this table only: {shown}."
     )
+    with heading:
+        charts.headline(sentence, caption)
     ordered = hoods.sort_values("price_change_pct", ascending=False, na_position="last")
     table = pd.DataFrame({
         "Neighborhood": ordered["neighborhood_name"],
@@ -399,12 +409,6 @@ def neighborhood_table(
         "Direction": [direction_text(label, ok)
                       for label, ok in zip(ordered["label"], ordered["qualifies"])],
     })
-    # Question 3: narrow this table (only) to one Direction label.
-    labels = [metrics.HEATING, metrics.COOLING, metrics.DEALS_UP_PRICE_DOWN,
-              metrics.PRICE_UP_DEALS_DOWN]
-    choice = st.selectbox(
-        "Direction", [ALL_DIRECTIONS, *(l.capitalize() for l in labels), NO_LABEL, NOT_ENOUGH]
-    )
     if choice != ALL_DIRECTIONS:
         table = table[table["Direction"] == choice]
     if table.empty:
@@ -512,7 +516,8 @@ def price_change_section(types: pd.DataFrame, period: str) -> None:
     judged = types[types["price_change_pct"].notna()]
     missing = list(types.loc[types["price_change_pct"].isna(), "property_type"])
     if judged.empty:
-        charts.headline("No property type has enough deals to compare", f"{period}.")
+        charts.headline("No property type has enough deals to compare",
+                        f"Change in median price per square foot, {period}. {TYPE_PRICE}")
         charts.nothing_to_show()
     else:
         top = judged.loc[judged["price_change_pct"].idxmax()]
