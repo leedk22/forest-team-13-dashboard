@@ -243,7 +243,8 @@ def heating_cooling_section(hoods: pd.DataFrame) -> None:
     bars = hoods.assign(change=hoods["price_change_pct"] / 100)  # a fraction for the % labels
     heating = bars[bars["label"] == metrics.HEATING]
     cooling = bars[bars["label"] == metrics.COOLING]
-    top, bottom = heating.nlargest(1, "change").iloc[0], cooling.nsmallest(1, "change").iloc[0]
+    top = heating.loc[heating["change"].idxmax()]  # the biggest price rise
+    bottom = cooling.loc[cooling["change"].idxmin()]  # the biggest price fall
     charts.headline(
         f"{top['neighborhood_name']} rose most, {signed_percent(top['price_change_pct'])}; "
         f"{bottom['neighborhood_name']} fell most, {signed_percent(bottom['price_change_pct'])}",
@@ -262,6 +263,14 @@ def heating_cooling_section(hoods: pd.DataFrame) -> None:
         ))
 
 
+def direction_text(label: str | None, qualifies: bool) -> str:
+    """The Direction cell: the label; "No label" when price or deals are flat;
+    a dash when there are not enough deals to judge."""
+    if label is not None and not pd.isna(label):
+        return label.capitalize()
+    return "No label" if qualifies else "—"
+
+
 def neighborhood_table(hoods: pd.DataFrame) -> None:
     """Questions 1 and 3: every neighborhood, its two changes, and its label."""
     mixed = hoods[hoods["label"] == metrics.PRICE_UP_DEALS_DOWN]
@@ -278,16 +287,12 @@ def neighborhood_table(hoods: pd.DataFrame) -> None:
         f"{metrics.MIN_DEALS}. Sort by Direction to group the labels.",
     )
     ordered = hoods.sort_values("price_change_pct", ascending=False, na_position="last")
-    # A qualifying neighborhood with flat price or deals has no label;
-    # one without enough deals shows a dash.
-    direction = ordered["label"].str.capitalize().where(
-        ordered["label"].notna(), ordered["qualifies"].map({True: "No label", False: "—"})
-    )
     table = pd.DataFrame({
         "Neighborhood": ordered["neighborhood_name"],
         "Price change": ordered["price_change_pct"].map(signed_percent),
         "Deal change": ordered["deals_change_pct"].map(signed_percent),
-        "Direction": direction,
+        "Direction": [direction_text(label, ok)
+                      for label, ok in zip(ordered["label"], ordered["qualifies"])],
     })
     st.dataframe(table, hide_index=True, width="stretch")
 
