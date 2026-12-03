@@ -200,6 +200,11 @@ NOT_ENOUGH_DEALS = "not enough deals"
 BUILDING_CATEGORY_IDS = (7, 8, 14, 18, 25)
 
 
+def boroughs(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """The boroughs a filter can choose: borough_id and borough_name."""
+    return read_sql(engine, "SELECT borough_id, borough_name FROM borough ORDER BY borough_id")
+
+
 def borough_recovery(
     engine: sqlalchemy.Engine, category_ids: tuple[int, ...] | None = None
 ) -> pd.DataFrame:

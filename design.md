@@ -75,7 +75,7 @@ Property type      [Heating] [Cooling] [Neighborhoods with enough deals]
                    only in the table below.
 
                    Section: Every neighborhood (questions 1 and 3) - table
-                   Neighborhood | Price change | Deal change | Direction
+                   Neighborhood | Borough | Price change | Deal change | Direction
                    sortable; filter to "price up on falling deals" to answer
                    question 3. "Not enough deals" where fewer than 10.
 ```
