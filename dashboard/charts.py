@@ -51,6 +51,13 @@ def headline(takeaway: str, note: str = "") -> None:
         st.caption(note)
 
 
+def takeaway(text: str, note: str = "") -> None:
+    """The one sentence a screen opens with, then what it measures."""
+    st.markdown("### " + text.replace("$", "\\$"))
+    if note:
+        st.caption(note)
+
+
 def kpi_row(tiles: list[dict]) -> None:
     """A row of headline numbers, each against a comparison.
 
@@ -67,7 +74,12 @@ def kpi_row(tiles: list[dict]) -> None:
             delta = sign + _PY[precision].format(abs(float(tile["delta"])))
             if tile.get("versus"):
                 delta += f" {tile['versus']}"
-        column.metric(tile["label"], fmt(tile["value"], tile["kind"]), delta)
+        # Red only for a loss; a gain or no change stays neutral gray.
+        loss = delta is not None and delta.startswith("-")
+        column.metric(
+            tile["label"], fmt(tile["value"], tile["kind"]), delta,
+            delta_color="normal" if loss else "off",
+        )
 
 
 def ranked_bar(

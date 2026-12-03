@@ -34,10 +34,6 @@ def fraction_change(now: float, then: float) -> float:
     return (now - then) / then
 
 
-def up_or_down(fraction: float) -> str:
-    return f"{'up' if fraction >= 0 else 'down'} {abs(fraction):.1%}"
-
-
 def signed_percent(value: float) -> str:
     """A change as the table writes it: "+16.3%", or why there is none."""
     return metrics.NOT_ENOUGH_DEALS if pd.isna(value) else f"{value:+.1f}%"
@@ -78,13 +74,11 @@ def borough_table(boroughs: pd.DataFrame) -> None:
         "Verdict": boroughs["verdict"].str.capitalize(),
     })
     counts = st.column_config.NumberColumn(format="localized")
-    money = st.column_config.NumberColumn(format="$%.0f")
+    # A Styler writes $1,234 on screen while the column stays a sortable number.
+    money = {"$/sq ft 2023": "${:,.0f}", "$/sq ft 2026": "${:,.0f}"}
     st.dataframe(
-        table, hide_index=True, width="stretch",
-        column_config={
-            "Deals 2023": counts, "Deals 2026": counts,
-            "$/sq ft 2023": money, "$/sq ft 2026": money,
-        },
+        table.style.format(money, na_rep="\u2013"), hide_index=True, width="stretch",
+        column_config={"Deals 2023": counts, "Deals 2026": counts},
     )
 
 
@@ -98,14 +92,15 @@ def real_sale_note() -> None:
     )
 
 
-def overview(then: pd.Series, now: pd.Series) -> None:
+def overview(boroughs: pd.DataFrame, then: pd.Series, now: pd.Series) -> None:
     """The takeaway and headline numbers: 2026 against 2023."""
     deals_change = fraction_change(now["deals"], then["deals"])
     price_change = fraction_change(now["median_price_per_sq_ft"], then["median_price_per_sq_ft"])
 
-    st.markdown(
-        f"**Against 2023, 2026 deals are {up_or_down(deals_change)} and the building "
-        f"median price per square foot is {up_or_down(price_change)}.**"
+    charts.takeaway(
+        recovery_takeaway(boroughs),
+        "2026 against 2023, 1 January to 30 September, all property types. Deals count "
+        "all five types; price is the building median price per square foot.",
     )
     charts.kpi_row([
         {"label": "2026 deals", "value": now["deals"], "kind": "count",
@@ -121,10 +116,14 @@ def overview(then: pd.Series, now: pd.Series) -> None:
 
 def verdict_section(boroughs: pd.DataFrame) -> None:
     """Question 6: is the market back, borough by borough?"""
+    recovered = int((boroughs["verdict"] == "recovered").sum())
     charts.headline(
-        recovery_takeaway(boroughs),
-        "Recovered: 2026 deals and median price per square foot both at or above 2023. "
-        "Partly: one of the two. Not recovered: neither. 1 January to 30 September.",
+        f"{recovered} of {len(boroughs)} boroughs have fully recovered",
+        "Recovery verdict, 2026 against 2023, 1 January to 30 September, all property "
+        "types. Recovered: deal count (all five types) and building median price per "
+        "square foot both at or above 2023. Partly: one of the two. Not recovered: "
+        f"neither. No verdict with fewer than {metrics.MIN_DEALS} deals, or priced deals, "
+        "in either year.",
     )
     charts.verdict_row(
         [(b.borough_name, b.verdict.capitalize()) for b in boroughs.itertuples()]
@@ -147,13 +146,26 @@ def trend_sections(years: pd.DataFrame, then: pd.Series, now: pd.Series) -> None
     charts.show(charts.trend_line(years, "year", "median_price_per_sq_ft", kind="money"))
 
 
+def borough_headline(boroughs: pd.DataFrame) -> str:
+    """Question 5 in a sentence, counting only boroughs with enough deals."""
+    with_deals = boroughs[boroughs["deals_change_pct"].notna()]
+    with_price = boroughs[boroughs["price_change_pct"].notna()]
+    more_deals = int((with_deals["deals_change_pct"] >= 0).sum())
+    higher_price = int((with_price["price_change_pct"] >= 0).sum())
+    sentence = (
+        f"{more_deals} of {len(with_deals)} boroughs have at least as many deals as in 2023; "
+        f"{higher_price} of {len(with_price)} are at or above their 2023 price"
+    )
+    left_out = list(boroughs.loc[boroughs["price_change_pct"].isna(), "borough_name"])
+    if left_out:
+        sentence += f" (not enough deals to compare: {name_list(left_out)})"
+    return sentence
+
+
 def borough_section(boroughs: pd.DataFrame) -> None:
     """Question 5: each borough, 2026 against 2023."""
-    more_deals = int((boroughs["deals_2026"] >= boroughs["deals_2023"]).sum())
-    higher_price = int((boroughs["median_2026"] >= boroughs["median_2023"]).sum())
     charts.headline(
-        f"{more_deals} of {len(boroughs)} boroughs have at least as many deals as in 2023; "
-        f"{higher_price} of {len(boroughs)} are at or above their 2023 price",
+        borough_headline(boroughs),
         "Each borough, 2026 against 2023, 1 January to 30 September. Deals count all "
         "five property types; price is the building median price per square foot.",
     )
@@ -168,7 +180,7 @@ def market_recovery() -> None:
     then, now = by_year.loc[2023], by_year.loc[2026]
     boroughs = load_recovery()
 
-    overview(then, now)
+    overview(boroughs, then, now)
     verdict_section(boroughs)
     trend_sections(years, then, now)
     borough_section(boroughs)
