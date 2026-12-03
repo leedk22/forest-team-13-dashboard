@@ -9,6 +9,8 @@ row from the raw `sale` table, medians worked out in pandas), not with
 dashboard/metrics.py.
 """
 
+import json
+
 import pytest
 from streamlit.testing.v1 import AppTest
 
@@ -24,6 +26,7 @@ CHOICES = [
     ("Manhattan", "Offices"),
     ("Queens", "Warehouses"),
     ("Staten Island", "Vacant land"),
+    ("Bronx", "Walk-ups"),
 ]
 MIN_DEALS = 10
 
@@ -60,6 +63,20 @@ def _open(borough: str, type_name: str, hood: str | None = None):
     return app
 
 
+def _metric(app, label: str):
+    """The tile with exactly this label, ignoring case."""
+    tiles = [m for m in app.metric if m.label.upper() == label.upper()]
+    assert tiles, f"No tile labeled '{label}': {[m.label for m in app.metric]}"
+    return tiles[0]
+
+
+def _bar_order(app) -> list[str]:
+    """How each bar chart sorts its neighborhoods from the bottom up."""
+    specs = [json.loads(e.proto.spec) for e in app.get("plotly_chart")]
+    return [s["layout"]["yaxis"].get("categoryorder") for s in specs
+            if any(t.get("type") == "bar" for t in s["data"])]
+
+
 def _ranking(deals, names, borough: str, type_name: str):
     """Jan-Sep 2026, one borough and type: neighborhoods with at least 10 priced
     deals, keyed by upper-case name, most space per $1 million first."""
@@ -91,7 +108,10 @@ def test_ac18_value_filter_reconciles(deals, names, borough, type_name):
         assert abs(value - expected.loc[name, "space"]) < 0.5, name
     assert sorted(_neighborhood_options(app)) == sorted(expected.index)
     assert abs(_tile(app, "per $1") - expected["space"].iloc[0]) <= 0.5
-    assert expected.index[0] in _words(app).upper(), "The takeaway names the winner"
+    headline = f"In {borough}, {expected.index[0]} buys the most space"
+    assert headline.upper() in _words(app).upper(), "The takeaway names the winner"
+    # "total ascending" draws the largest bar at the top.
+    assert _bar_order(app) == ["total ascending"], "Bars run from most to least space"
 
 
 def test_ac18_value_filter_nothing_to_show(deals, names):
@@ -121,6 +141,13 @@ def test_ac19_value_filter_reconciles(engine, deals, names, borough, type_name):
     assert abs(_tile(app, "Gap") - gap) <= 0.05
     assert abs(_tile(app, "Borough median") - borough_median) <= 0.5
 
+    borough_deals = int((period["borough_id"] == BOROUGH_IDS[borough]).sum())
+    assert _metric(app, "Borough median $/sq ft").delta == f"{borough}, {borough_deals:,} deals"
+    hood_tile = _metric(app, f"{hood} median $/sq ft")
+    assert abs(float(hood_tile.value.strip("$").replace(",", "")) - hood_median) <= 0.5
+    priced = int(period[period["neighborhood_id"] == hood_id]["price_per_sq_ft"].count())
+    assert hood_tile.delta == f"on {priced:,} priced deals"
+
 
 @pytest.mark.parametrize("borough, type_name", CHOICES)
 def test_ac20_value_filter_reconciles(engine, deals, names, borough, type_name):
@@ -141,3 +168,9 @@ def test_ac20_value_filter_reconciles(engine, deals, names, borough, type_name):
     assert tables, "A table with Year and Deals columns"
     assert [int(v) for v in tables[0]["Year"]] == [int(y) for y in by_year.index]
     assert [int(v) for v in tables[0]["Deals"]] == [int(n) for n in by_year["size"]]
+    medians = [float(v) for v in tables[0]["Median $/sq ft"]]
+    assert medians == pytest.approx(list(by_year["median"]), abs=0.01, nan_ok=True)
+
+    latest = f"{hood}: ${by_year.loc[2026, 'median']:,.0f} per"
+    headlines = [h.value.replace("\\", "").upper() for h in app.subheader]
+    assert any(h.startswith(latest.upper()) and "IN 2026" in h for h in headlines), headlines
