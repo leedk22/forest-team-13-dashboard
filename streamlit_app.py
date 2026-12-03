@@ -425,6 +425,11 @@ TYPE_PRICE = ("Price is each type's median price per square foot (vacant land pe
 NUMBER_WORDS = ["None", "One", "Two", "Three", "Four", "Five"]
 
 
+def largest_share(shares: pd.DataFrame) -> pd.Series:
+    """The property type with the most deals, for the tile and the pie headline."""
+    return shares.loc[shares["share_pct"].idxmax()]
+
+
 def mix_overview(types: pd.DataFrame, shares: pd.DataFrame) -> None:
     """The takeaway and tiles: how many property types are gaining or losing steam."""
     heating = int((types["label"] == metrics.HEATING).sum())
@@ -437,7 +442,7 @@ def mix_overview(types: pd.DataFrame, shares: pd.DataFrame) -> None:
         "cooling (losing steam): both down.",
     )
     of_types = f"of {len(types)} property types"
-    largest = shares.loc[shares["share_pct"].idxmax()]
+    largest = largest_share(shares)
     charts.kpi_row([
         {"label": "Types gaining steam", "value": heating, "kind": "count", "versus": of_types},
         {"label": "Types losing steam", "value": cooling, "kind": "count", "versus": of_types},
@@ -466,7 +471,6 @@ def price_change_section(types: pd.DataFrame) -> None:
                              direction=judged["label"].fillna(NO_LABEL.lower()))
         charts.show(charts.ranked_bar(bars, "property_type", "change", kind="percent",
                                       note="direction"))
-    type_table(types)
 
 
 def type_table(types: pd.DataFrame) -> None:
@@ -495,7 +499,7 @@ def type_table(types: pd.DataFrame) -> None:
 
 def deal_mix_section(shares: pd.DataFrame) -> None:
     """Question 9: each type's share of the year's deals."""
-    largest = shares.loc[shares["share_pct"].idxmax()]
+    largest = largest_share(shares)
     charts.headline(
         f"{largest['property_type']} are {largest['share_pct']:.1f}% of {SHARE_YEAR} deals",
         f"Share of deals by property type, 1 January to 30 September {SHARE_YEAR}, "
@@ -512,6 +516,7 @@ def property_mix() -> None:
     shares = load_type_shares(SHARE_YEAR)
     mix_overview(types, shares)
     price_change_section(types)
+    type_table(types)  # the figures behind the bars, in the same section
     deal_mix_section(shares)
     real_sale_note()
 
