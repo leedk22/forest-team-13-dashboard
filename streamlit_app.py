@@ -88,6 +88,11 @@ def name_list(names: list[str]) -> str:
     return f"{', '.join(names[:-1])} and {names[-1]}"
 
 
+def against(now: float, then: float, kind: str) -> str:
+    """The two figures behind a percent change tile: "$380 against $373"."""
+    return f"{charts.fmt(now, kind)} against {charts.fmt(then, kind)}"
+
+
 def recovery_takeaway(boroughs: pd.DataFrame) -> str:
     """Question 6 in a sentence: how many boroughs landed on each verdict."""
     parts = []
@@ -153,14 +158,14 @@ def overview(boroughs: pd.DataFrame, then: pd.Series, now: pd.Series, choice: st
         {"label": "2026 deals", "value": now["deals"], "kind": "count",
          "delta": now["deals"] - then["deals"], "versus": "vs 2023"},
         {"label": "Deals vs 2023", "value": deals_change, "kind": "percent",
-         "versus": f"{now['deals']:,.0f} against {then['deals']:,.0f}"},
+         "versus": against(now["deals"], then["deals"], "count")},
         {"label": "2026 median price per sq ft", "value": now["median_price_per_sq_ft"],
          "kind": "money",
          "delta": now["median_price_per_sq_ft"] - then["median_price_per_sq_ft"],
          "versus": "vs 2023"},
         {"label": "Price per sq ft vs 2023", "value": price_change, "kind": "percent",
-         "versus": (f"{charts.fmt(now['median_price_per_sq_ft'], 'money')} against "
-                    f"{charts.fmt(then['median_price_per_sq_ft'], 'money')}")},
+         "versus": against(now["median_price_per_sq_ft"], then["median_price_per_sq_ft"],
+                           "money")},
     ])
 
 
