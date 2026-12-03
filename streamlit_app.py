@@ -15,18 +15,38 @@ from dashboard import charts, db, metrics
 st.set_page_config(page_title="NYC acquisitions", layout="wide")
 
 BOROUGH_ORDER = ["Manhattan", "Brooklyn", "Queens", "Bronx", "Staten Island"]
+ALL_TYPES = "All types"
 
 
 # Cached for ten minutes: every viewer shares one answer.
 @st.cache_data(ttl=600)
-def load_years():
-    return metrics.price_per_sq_ft_by_year(db.get_engine())
+def load_years(category_ids: tuple[int, ...] | None = None):
+    return metrics.price_per_sq_ft_by_year(db.get_engine(), category_ids=category_ids)
 
 
 @st.cache_data(ttl=600)
-def load_recovery():
-    boroughs = metrics.borough_recovery(db.get_engine())
+def load_recovery(category_ids: tuple[int, ...] | None = None):
+    boroughs = metrics.borough_recovery(db.get_engine(), category_ids=category_ids)
     return boroughs.set_index("borough_name").loc[BOROUGH_ORDER].reset_index()
+
+
+def property_type_filter() -> str:
+    """The sidebar dropdown: all five property types, or one."""
+    return st.sidebar.selectbox("Property type", [ALL_TYPES, *metrics.PROPERTY_TYPES])
+
+
+def type_words(choice: str) -> tuple[str, str]:
+    """How the captions name the chosen type: (which deals, which price).
+
+    All types: deals over all five, price over buildings only (vacant land is
+    priced per lot square foot). One type: that type for both.
+    """
+    if choice == ALL_TYPES:
+        return ("all five property types",
+                "building median price per square foot (vacant land left out)")
+    if choice == "Vacant land":
+        return ("vacant land only", "median price per lot square foot, vacant land only")
+    return (f"{choice.lower()} only", f"median price per square foot, {choice.lower()} only")
 
 
 def fraction_change(now: float, then: float) -> float:
@@ -92,15 +112,15 @@ def real_sale_note() -> None:
     )
 
 
-def overview(boroughs: pd.DataFrame, then: pd.Series, now: pd.Series) -> None:
+def overview(boroughs: pd.DataFrame, then: pd.Series, now: pd.Series, choice: str) -> None:
     """The takeaway and headline numbers: 2026 against 2023."""
     deals_change = fraction_change(now["deals"], then["deals"])
     price_change = fraction_change(now["median_price_per_sq_ft"], then["median_price_per_sq_ft"])
 
     charts.takeaway(
         recovery_takeaway(boroughs),
-        "2026 against 2023, 1 January to 30 September, all property types. Deals count "
-        "all five types; price is the building median price per square foot.",
+        f"2026 against 2023, 1 January to 30 September. Deals count "
+        f"{type_words(choice)[0]}; price is the {type_words(choice)[1]}.",
     )
     charts.kpi_row([
         {"label": "2026 deals", "value": now["deals"], "kind": "count",
@@ -114,14 +134,14 @@ def overview(boroughs: pd.DataFrame, then: pd.Series, now: pd.Series) -> None:
     ])
 
 
-def verdict_section(boroughs: pd.DataFrame) -> None:
+def verdict_section(boroughs: pd.DataFrame, choice: str) -> None:
     """Question 6: is the market back, borough by borough?"""
     recovered = int((boroughs["verdict"] == "recovered").sum())
     charts.headline(
         f"{recovered} of {len(boroughs)} boroughs have fully recovered",
-        "Recovery verdict, 2026 against 2023, 1 January to 30 September, all property "
-        "types. Recovered: deal count (all five types) and building median price per "
-        "square foot both at or above 2023. Partly: one of the two. Not recovered: "
+        f"Recovery verdict, 2026 against 2023, 1 January to 30 September. Recovered: "
+        f"deal count ({type_words(choice)[0]}) and {type_words(choice)[1]} both at or "
+        "above 2023. Partly: one of the two. Not recovered: "
         f"neither. No verdict with fewer than {metrics.MIN_DEALS} deals, or priced deals, "
         "in either year.",
     )
@@ -130,18 +150,18 @@ def verdict_section(boroughs: pd.DataFrame) -> None:
     )
 
 
-def trend_sections(years: pd.DataFrame, then: pd.Series, now: pd.Series) -> None:
+def trend_sections(years: pd.DataFrame, then: pd.Series, now: pd.Series, choice: str) -> None:
     """Question 4: deals and price for each year."""
     period = "1 January to 30 September of each year"
     charts.headline(
         f"Deals went from {then['deals']:,.0f} in 2023 to {now['deals']:,.0f} in 2026",
-        f"Deal count, all five property types, {period}.",
+        f"Deal count, {type_words(choice)[0]}, {period}.",
     )
     charts.show(charts.trend_line(years, "year", "deals", kind="count"))
     charts.headline(
         f"Median price per square foot went from {charts.fmt(then['median_price_per_sq_ft'], 'money')} "
         f"to {charts.fmt(now['median_price_per_sq_ft'], 'money')}",
-        f"Building median price per square foot (vacant land left out), {period}.",
+        f"{type_words(choice)[1].capitalize()}, {period}.",
     )
     charts.show(charts.trend_line(years, "year", "median_price_per_sq_ft", kind="money"))
 
@@ -162,12 +182,12 @@ def borough_headline(boroughs: pd.DataFrame) -> str:
     return sentence
 
 
-def borough_section(boroughs: pd.DataFrame) -> None:
+def borough_section(boroughs: pd.DataFrame, choice: str) -> None:
     """Question 5: each borough, 2026 against 2023."""
     charts.headline(
         borough_headline(boroughs),
-        "Each borough, 2026 against 2023, 1 January to 30 September. Deals count all "
-        "five property types; price is the building median price per square foot.",
+        f"Each borough, 2026 against 2023, 1 January to 30 September. Deals count "
+        f"{type_words(choice)[0]}; price is the {type_words(choice)[1]}.",
     )
     borough_table(boroughs)
 
@@ -175,15 +195,17 @@ def borough_section(boroughs: pd.DataFrame) -> None:
 def market_recovery() -> None:
     """Screen 1: has the market bounced back since 2023?"""
     st.title("Market recovery")
-    years = load_years()
+    choice = property_type_filter()
+    category_ids = None if choice == ALL_TYPES else metrics.PROPERTY_TYPES[choice]
+    years = load_years(category_ids)
     by_year = years.set_index("year")
     then, now = by_year.loc[2023], by_year.loc[2026]
-    boroughs = load_recovery()
+    boroughs = load_recovery(category_ids)
 
-    overview(boroughs, then, now)
-    verdict_section(boroughs)
-    trend_sections(years, then, now)
-    borough_section(boroughs)
+    overview(boroughs, then, now, choice)
+    verdict_section(boroughs, choice)
+    trend_sections(years, then, now, choice)
+    borough_section(boroughs, choice)
     real_sale_note()
 
 
