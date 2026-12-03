@@ -31,7 +31,9 @@ def test_tile_changes_since_2023(engine, screen):
     years = _independent_years(engine)
     changes = {m.label: m.delta for m in screen.metric}
     assert changes["2026 deals"] == f"+{years[2026][0] - years[2023][0]:,} vs 2023"
-    assert changes["2026 median price per sq ft"] == f"+${years[2026][1] - years[2023][1]:,.0f} vs 2023"
+    change = years[2026][1] - years[2023][1]
+    places = 2 if change < 10 else 0  # cents under $10 (design.md, "Numbers")
+    assert changes["2026 median price per sq ft"] == f"+${change:,.{places}f} vs 2023"
 
 
 def test_a_gain_is_gray_and_a_loss_is_red():
