@@ -26,11 +26,57 @@ dashboard is finished, the team makes the look its own in Make it yours
 | 11 | Chosen neighborhood vs its borough | Headline with the gap %, tiles with the two medians | |
 | 12 | Price per sq ft each year, chosen neighborhood | Line chart | |
 
-Every screen opens with a takeaway sentence computed from the data, then the
-tiles, then one section per question. Every screen ends with the note "How we
+Make it yours added three screens around these four. The sidebar order is
+Cover, Proof trail, Market recovery (Exhibit A), Neighborhood momentum (B),
+Property mix (C), Best value (D), Shortlist. The app opens on the cover, and
+every screen sits under the New York skyline.
+
+Every screen but the cover opens with a takeaway sentence computed from the data, then the
+tiles, then one section per question. Each of them ends with the note "How we
 count a real sale" (price of at least $10,000, whole buildings and land only,
 one deal counted once) and the limit that the sales data cannot show rents or
 returns. All periods are January to September.
+
+### Cover (where the app opens)
+
+```
+[ New York skyline ]
+CASE FILE - 2027 ACQUISITIONS   (stamp)
+The Evidence Room
+Where to buy in 2027, with the proof behind every call.
+Database: Cornerstone Property Group (cornerstone)
+What's in the file: one line for each of the other six screens
+What this file can't tell you: rents or returns
+Exhibit 0: the stakeholder's email, word for word
+```
+
+### Proof trail
+
+```
+Takeaway: "N sale records come down to N real deals" (computed)
+TILES  [Sale records] [Records removed or merged] [Real deals]
+Section: ranked bars of records left after each step, all dates, with a
+         table: Step | Records left | Why
+Section: Challenge this verdict. Slider: smallest price that counts
+         ($50,000, $100,000 default, $250,000, $500,000)
+         headline "N of 5 borough verdicts hold at $X"
+         table: Borough | Verdict at $10,000 | Verdict at $X | Result |
+         Price change | Deal change
+```
+
+### Shortlist
+
+```
+SIDEBAR            MAIN
+Property type      Takeaway: "N of N neighborhoods with enough deals are heating"
+ [Walk-ups v]      TILES [With enough deals] [Heating] [Cooling]
+                   Pin up to four (starts with the top three heating by price)
+                   one card each: Direction, median $/sq ft and change,
+                   deals and change, sq ft per $1 million
+                   button: Download the committee case (text file)
+                   note: a shortlist, not a buy recommendation
+                   No qualifying neighborhood: says there is nothing to shortlist
+```
 
 ### Screen 1: Market recovery
 
@@ -203,8 +249,13 @@ the chart with the team before building it, and add a row here.
   everything else; red only for a loss or a miss.
 - A category keeps the same color on every chart.
 - Color never carries a meaning alone: the headline or a label says it too.
-- Nothing decorative: no 3-D, no background images, gridlines only where
-  reading a value needs them.
+- The look is a case file: deep ink (#14213D) is the accent, warm gray
+  (#B9B2A3) the neutral, paper (#F7F3EA) the background, serif headings.
+  Dark stamp red (#8C2F26) is only for the case-file stamps above screen
+  titles and the line under the skyline, never for data.
+- The skyline header (`dashboard/skyline.py`, drawn by the team) is the one
+  decoration. Charts stay plain: no 3-D, no background images, gridlines only
+  where reading a value needs them.
 
 ### When there is nothing to show
 

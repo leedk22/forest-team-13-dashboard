@@ -12,6 +12,8 @@ Number kinds: "money" ($1,234, or $5.65 under $10), "count" (1,234),
 "percent" (12.3%, from a fraction such as 0.123).
 """
 
+import html
+
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
@@ -20,10 +22,13 @@ import streamlit as st
 # The accent marks what the headline is about; everything else is neutral.
 # Red is kept for a loss or a miss. The accent matches primaryColor in
 # .streamlit/config.toml.
-ACCENT = "#1F5FA8"
-NEUTRAL = "#B4BAC1"
+ACCENT = "#14213D"  # deep ink
+NEUTRAL = "#B9B2A3"
 NEGATIVE = "#B23B3B"
-TEXT = "#1F2933"
+TEXT = "#14213D"
+PAPER = "#F7F3EA"
+# The case-file stamps above each screen title. Never used on a chart.
+STAMP = "#8C2F26"
 
 # d3 formats for chart labels, Python formats for headline numbers. Money
 # under $10 keeps its cents: a $5.65 average order must not read as $6.
@@ -43,6 +48,24 @@ def fmt(value, kind: str) -> str:
 def _mixed_money(values, kind: str) -> bool:
     """Money on both sides of $10, so each label has to be written on its own."""
     return kind == "money" and values.abs().min() < 10 <= values.abs().max()
+
+
+def stamp(text: str) -> None:
+    """The case-file label above a screen's title, such as "Exhibit A"."""
+    st.html(
+        f"<span style='display:inline-block;border:3px double {STAMP};color:{STAMP};"
+        "padding:4px 14px;font-family:Courier New,monospace;font-weight:700;"
+        f"letter-spacing:3px;text-transform:uppercase'>{html.escape(text)}</span>"
+    )
+
+
+def document(text: str) -> None:
+    """A document shown word for word, on a sheet of the case file."""
+    st.html(
+        f"<div style='background:#FFFDF8;border:1px solid {NEUTRAL};border-top:8px solid "
+        f"{ACCENT};padding:28px 36px;font-family:Georgia,serif;color:{TEXT};line-height:1.6;"
+        f"white-space:pre-wrap'>{html.escape(text, quote=False)}</div>"
+    )
 
 
 def headline(takeaway: str, note: str = "") -> None:
@@ -187,7 +210,7 @@ def trend_line(df: pd.DataFrame, date: str, value: str, kind: str = "money") -> 
     fig.update_xaxes(title=None, showgrid=False)
     if pd.api.types.is_integer_dtype(data[date]):
         fig.update_xaxes(dtick=1, tickformat="d")
-    fig.update_yaxes(title=None, tickformat=d3, gridcolor="#ECEEF1")
+    fig.update_yaxes(title=None, tickformat=d3, gridcolor="#E3DCCB")
     return _house(fig, height=320)
 
 
@@ -224,7 +247,7 @@ def share_pie(
             f"{n} ({points(c)})"
             for n, c in zip(data[label], data[change])
         ]
-    greys = ["#8E959C", "#B4BAC1", "#CDD1D6", "#E1E4E8", "#EEF0F2"]
+    greys = ["#8F887A", "#B9B2A3", "#D0CABC", "#E0DBCF", "#ECE8DE"]
     colors = [ACCENT] + [greys[min(i, len(greys) - 1)] for i in range(len(data) - 1)]
     if highlight is not None:
         colors = [ACCENT if n == highlight else NEUTRAL for n in data[label]]
@@ -233,7 +256,7 @@ def share_pie(
             labels=names,
             values=data[value],
             sort=False,
-            marker={"colors": colors, "line": {"color": "white", "width": 2}},
+            marker={"colors": colors, "line": {"color": PAPER, "width": 2}},
             texttemplate="%{label}<br>%{percent:.1%}",
             textposition="outside",
             hovertemplate="%{label}: %{percent:.1%}<extra></extra>",
@@ -262,8 +285,8 @@ def _house(fig: go.Figure, height: int) -> go.Figure:
     fig.update_layout(
         height=height,
         margin={"l": 0, "r": 60, "t": 10, "b": 0},
-        plot_bgcolor="white",
-        paper_bgcolor="white",
+        plot_bgcolor=PAPER,
+        paper_bgcolor=PAPER,
         font={"color": TEXT, "size": 14},
         showlegend=False,
     )
