@@ -346,5 +346,23 @@ def neighborhood_momentum() -> None:
     real_sale_note()
 
 
-SCREENS = {"Market recovery": market_recovery, "Neighborhood momentum": neighborhood_momentum}
+def best_value() -> None:
+    """Screen 4: where does the money go furthest? (questions 10-12)
+
+    Sidebar: Borough, Property type, Neighborhood. Tiles: best sq ft per $1
+    million, borough median $/sq ft, gap vs borough for the chosen
+    neighborhood. Ranked bars of sq ft per $1 million (neighborhoods with at
+    least 10 priced deals), the gap, and the chosen neighborhood's median price
+    per square foot by year with its deal counts. Ends with real_sale_note().
+    Figures from metrics.best_value_ranking, gap_vs_borough and
+    neighborhood_price_by_year (AC-6, AC-18, AC-19, AC-20).
+    """
+    raise NotImplementedError("Issue #21")
+
+
+SCREENS = {
+    "Market recovery": market_recovery,
+    "Neighborhood momentum": neighborhood_momentum,
+    "Best value": best_value,
+}
 SCREENS[st.sidebar.radio("Screen", list(SCREENS))]()
