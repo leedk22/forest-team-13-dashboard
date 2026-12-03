@@ -15,7 +15,7 @@ dashboard is finished, the team makes the look its own in Make it yours
 | # | Question | Chart | Tiles / notes |
 |---|---|---|---|
 | 1 | Neighborhood change, 2026 vs 2025, in price and deals | Table, sortable, with Direction label | Screen 2 tiles: neighborhoods heating, cooling, and with enough deals |
-| 2 | Heating or cooling neighborhoods | Ranked bars of price change %, Direction label on each | |
+| 2 | Heating or cooling neighborhoods | Two ranked bar charts of price change %: the top 10 heating, and every cooling neighborhood | Split into two charts by Gibson Kete during #19 |
 | 3 | Price up on falling deals | Same table as question 1, filtered to that label | |
 | 4 | Deals and median price per sq ft by year, 2023-2026 | Two line charts (deals; price) | Screen 1 tiles: 2026 deals and change vs 2023; 2026 median price per sq ft and change vs 2023 |
 | 5 | Each borough, 2026 vs 2023 | Table with recovery verdict column | |
@@ -67,10 +67,12 @@ Borough            Takeaway: "N neighborhoods are heating, N cooling"
 Property type      [Heating] [Cooling] [Neighborhoods with enough deals]
  [All types v]
                    Section: Who is heating, who is cooling (question 2)
-                   ranked bars of price change %, Direction label on each
-                   Astoria        ########## +18%  heating
-                   ...
-                   Bronx Hub      ####       -9%   cooling
+                   two ranked bar charts of price change %, side by side
+                   HEATING (top 10)             COOLING (all of them)
+                   Upper West Side ### +64.2%   Bronx Hub ####  -9%
+                   ...                          ...
+                   Neighborhoods with mixed signals or no label appear
+                   only in the table below.
 
                    Section: Every neighborhood (questions 1 and 3) - table
                    Neighborhood | Price change | Deal change | Direction
