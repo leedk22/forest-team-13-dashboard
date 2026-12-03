@@ -8,7 +8,9 @@ independent calculation from Issue #15 (deals rebuilt row by row from the raw
 not with dashboard/metrics.py.
 
 The figures follow spec.md as settled during #15: 40 neighborhoods qualify,
-2 with no label (the Issue's text still says 41 and 3).
+2 with no label (the Issue's text still says 41 and 3). The bars follow
+design.md as changed during #19: a top-10 heating chart and a chart of every
+cooling neighborhood, in place of one chart of all 40.
 """
 
 import base64
@@ -117,30 +119,18 @@ def _values(series) -> list:
     return list(series)
 
 
-def _bars(app) -> dict:
-    """The ranked bars as {upper-case neighborhood: (value, words on the bar)}."""
+def _bar_charts(app) -> list[dict]:
+    """Each bar chart on the screen, in order, as {upper-case neighborhood: value}."""
+    charts = []
     for element in app.get("plotly_chart"):
+        bars = {}
         for trace in json.loads(element.proto.spec)["data"]:
-            if trace.get("type") != "bar":
-                continue
-            names = [str(n) for n in _values(trace["y"])]
-            values = [float(v) for v in _values(trace["x"])]
-            extra = trace.get("text") or trace.get("customdata") or [""] * len(names)
-            bars = {}
-            for name, value, more in zip(names, values, extra):
-                words = f"{name} {more}".lower()
-                key = next((k for k in _keys_in(name)), name.upper())
-                bars[key] = (value, words)
-            return bars
-    pytest.fail("No ranked bar chart of price change on the screen")
-
-
-def _keys_in(name: str):
-    """The neighborhood name in a bar label such as 'Astoria · heating'."""
-    plain = name.upper()
-    for label in LABELS:
-        plain = plain.replace(label.upper(), "")
-    yield plain.strip(" ·-—()").strip()
+            if trace.get("type") == "bar":
+                names = [str(n).upper() for n in _values(trace["y"])]
+                bars.update(zip(names, (float(v) for v in _values(trace["x"]))))
+        if bars:
+            charts.append(bars)
+    return charts
 
 
 def _same_pct(shown: float, expected: float) -> bool:
@@ -214,16 +204,19 @@ def test_ac12_momentum_screen(screen, independent):
     shown = table["Direction"].map(_direction)
     assert {label: int((shown == label).sum()) for label in LABELS} == counts
 
-    bars = _bars(screen)
-    assert sorted(bars) == sorted(qualifying.index), "One bar per qualifying neighborhood"
-    for key, (value, words) in bars.items():
-        expected = qualifying.loc[key]
-        assert _same_pct(value, expected["price_change_pct"]), key
-        label = _label(expected["label"])
-        if label is None:
-            assert not any(l in words for l in LABELS), f"{key} should carry no label"
-        else:
-            assert label in words, f"{key} bar should say '{label}'"
+    # Two charts, side by side (Gibson Kete's design change during #19):
+    # the 10 heating neighborhoods with the largest price rise, then every
+    # cooling neighborhood.
+    charts = _bar_charts(screen)
+    assert len(charts) == 2, f"Expected a heating and a cooling bar chart, found {len(charts)}"
+    heating_chart, cooling_chart = charts
+    heating = qualifying[labels == metrics.HEATING].nlargest(10, "price_change_pct")
+    cooling = qualifying[labels == metrics.COOLING]
+    assert sorted(heating_chart) == sorted(heating.index), "Top 10 heating neighborhoods"
+    assert sorted(cooling_chart) == sorted(cooling.index), "Every cooling neighborhood"
+    for chart in (heating_chart, cooling_chart):
+        for key, value in chart.items():
+            assert _same_pct(value, qualifying.loc[key, "price_change_pct"]), key
 
 
 def test_ac13_momentum_screen(screen):
@@ -246,7 +239,7 @@ def test_ac13_momentum_screen(screen):
 
 def test_ac14_momentum_screen(screen, independent):
     """AC-14: Midtown West has 13 deals in both years, so its deal change is
-    0.0% and it shows no label, on the table and on its bar."""
+    0.0%, it shows no label in the table, and it is on neither bar chart."""
     _on_screen(screen)
     mw = independent.loc["MIDTOWN WEST"]
     assert (int(mw["deals_2025"]), int(mw["deals_2026"])) == (13, 13)
@@ -257,5 +250,4 @@ def test_ac14_momentum_screen(screen, independent):
     assert str(row["Price change"]).lower() != NOT_ENOUGH
     assert _direction(row["Direction"]) is None
 
-    value, words = _bars(screen)["MIDTOWN WEST"]
-    assert not any(label in words for label in LABELS)
+    assert all("MIDTOWN WEST" not in chart for chart in _bar_charts(screen))
