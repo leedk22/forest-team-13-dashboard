@@ -306,6 +306,17 @@ them (`test_ac3_...`).
   the median price per square foot from $430.56 to $407.42, and the verdict
   reads "partly".
 
+**Screen 4: Best value, thin years** (approved by the Spec Lead, Bennett
+Sturgill, under #44)
+
+- **AC-22** (question 12): Given a neighborhood and property type whose first
+  or last year shown has fewer than 10 deals with a price per square foot
+  (Fordham walk-ups: 3 in 2023), when the yearly headline shows, then it gives
+  the latest year's median and reads "not enough deals" with no "up" or
+  "down". The line and the yearly table still show every year, and the table
+  has a "Priced deals" column beside "Deals" (Crown Heights walk-ups 2026: 38
+  deals, 37 priced).
+
 ## Out of scope
 
 The dashboard deliberately does not:

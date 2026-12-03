@@ -671,23 +671,47 @@ def load_neighborhood_years(neighborhood_id: int, category_ids: tuple[int, ...])
     return metrics.neighborhood_price_by_year(db.get_engine(), neighborhood_id, category_ids)
 
 
-def value_overview(borough: str, ranking: pd.DataFrame, gap: pd.Series, price: str) -> None:
+def value_unit(choice: str) -> str:
+    """The short area unit for labels: vacant land is priced on its lot (spec)."""
+    return "lot sq ft" if choice == "Vacant land" else "sq ft"
+
+
+def only_neighborhood(ranking: pd.DataFrame, unit: str) -> str:
+    """The wording when one neighborhood qualifies: nothing was compared."""
+    best = ranking.iloc[0]
+    return (f"{best['neighborhood_name']} is the only neighborhood with at least "
+            f"{metrics.MIN_DEALS} priced deals: "
+            f"{charts.fmt(best['sq_ft_per_million'], 'count')} {unit} per $1 million")
+
+
+def borough_count(gap: pd.Series, unit: str) -> str:
+    """All the borough's deals, and how many of them the median rests on."""
+    return (f"{int(gap['borough_deals']):,} deals, "
+            f"{int(gap['borough_priced_deals']):,} with a price per {unit}")
+
+
+def value_overview(borough: str, ranking: pd.DataFrame, gap: pd.Series, price: str,
+                   unit: str) -> None:
     """The takeaway and tiles: the best buy, the borough median, the chosen gap."""
     best = ranking.iloc[0]
     best_space = charts.fmt(best["sq_ft_per_million"], "count")
     # The borough as a whole, by the same formula: 1,000,000 / its median.
     borough_space = charts.fmt(1_000_000 / gap["borough_median"], "count")
+    if len(ranking) == 1:
+        text = f"In {borough}, {only_neighborhood(ranking, unit)}"
+    else:
+        text = (f"In {borough}, {best['neighborhood_name']} buys the most space per "
+                f"$1 million: {best_space} {unit}")
     charts.takeaway(
-        f"In {borough}, {best['neighborhood_name']} buys the most space per $1 million: "
-        f"{best_space} sq ft",
+        text,
         f"{price.capitalize()}, {VALUE_PERIOD}. Neighborhoods with at least "
         f"{metrics.MIN_DEALS} priced deals.",
     )
     charts.kpi_row([
-        {"label": "Best sq ft per $1M", "value": best["sq_ft_per_million"], "kind": "count",
+        {"label": f"Best {unit} per $1M", "value": best["sq_ft_per_million"], "kind": "count",
          "versus": f"{best['neighborhood_name']}, vs {borough_space} for {borough}"},
-        {"label": "Borough median $/sq ft", "value": gap["borough_median"], "kind": "money",
-         "versus": (f"{borough}, {int(gap['borough_deals']):,} deals; "
+        {"label": f"Borough median $/{unit}", "value": gap["borough_median"], "kind": "money",
+         "versus": (f"{borough}, {borough_count(gap, unit)}; "
                     f"{gap['neighborhood_name']} is "
                     f"{charts.fmt(gap['neighborhood_median'], 'money')}")},
         {"label": "Gap vs borough", "value": gap["gap_pct"] / 100, "kind": "percent",
@@ -695,69 +719,94 @@ def value_overview(borough: str, ranking: pd.DataFrame, gap: pd.Series, price: s
     ])
 
 
-def most_space_section(ranking: pd.DataFrame, borough: str, type_name: str, price: str) -> None:
+def most_space_section(ranking: pd.DataFrame, borough: str, price: str, unit: str) -> None:
     """Question 10: every qualifying neighborhood, most space per $1 million first."""
     best, worst = ranking.iloc[0], ranking.iloc[-1]
+    area = "Lot square feet" if unit == "lot sq ft" else "Square feet"
+    if len(ranking) == 1:
+        title = only_neighborhood(ranking, unit)
+        which = f"The only neighborhood with at least {metrics.MIN_DEALS} priced deals."
+    else:
+        title = (f"{best['neighborhood_name']} gives "
+                 f"{charts.fmt(best['sq_ft_per_million'], 'count')} {unit} per $1 million; "
+                 f"{worst['neighborhood_name']} only "
+                 f"{charts.fmt(worst['sq_ft_per_million'], 'count')}")
+        which = (f"All {len(ranking)} neighborhoods with at least "
+                 f"{metrics.MIN_DEALS} priced deals.")
     charts.headline(
-        f"{best['neighborhood_name']} gives {charts.fmt(best['sq_ft_per_million'], 'count')} "
-        f"sq ft per $1 million; {worst['neighborhood_name']} only "
-        f"{charts.fmt(worst['sq_ft_per_million'], 'count')}",
-        f"Square feet per \\$1 million (1,000,000 / {price}), {type_name}, {borough}, {VALUE_PERIOD}. "
-        f"All {len(ranking)} neighborhoods with at least {metrics.MIN_DEALS} priced deals.",
+        title,
+        f"{area} per \\$1 million (1,000,000 / {price}), {borough}, {VALUE_PERIOD}. {which}",
     )
     charts.show(charts.ranked_bar(
         ranking, "neighborhood_name", "sq_ft_per_million", kind="count", top=len(ranking),
-        detail="median_price_per_sq_ft", detail_words="Median price per sq ft",
+        detail="median_price_per_sq_ft", detail_words=f"Median price per {unit}",
     ))
 
 
-def gap_section(gap: pd.Series, borough: str, type_name: str, price: str) -> None:
+def gap_section(gap: pd.Series, borough: str, price: str, unit: str) -> None:
     """Question 11: the chosen neighborhood against its borough."""
     pct = gap["gap_pct"]
     hood = gap["neighborhood_name"]
     if pd.isna(pct):
         charts.headline(
             f"{hood} has too few priced deals to compare with {borough}",
-            f"Gap vs borough: {price}, {type_name}, {VALUE_PERIOD}.",
+            f"Gap vs borough: {price}, {VALUE_PERIOD}.",
         )
         return
     side = "below" if pct < 0 else "above"
     hood_deals = f"{int(gap['priced_deals']):,} priced deals"
-    borough_deals = f"{int(gap['borough_deals']):,} deals"
+    borough_deals = borough_count(gap, unit)
     charts.headline(
         f"{hood} is {charts.fmt(abs(pct) / 100, 'percent')} {side} the {borough} median",
-        f"Gap vs borough: {price}, {type_name}, {VALUE_PERIOD}; negative means cheaper "
+        f"Gap vs borough: {price}, {VALUE_PERIOD}; negative means cheaper "
         f"than the borough. {hood}: {hood_deals}; {borough}: {borough_deals}.",
     )
     charts.kpi_row([
-        {"label": f"{hood} median $/sq ft", "value": gap["neighborhood_median"],
+        {"label": f"{hood} median $/{unit}", "value": gap["neighborhood_median"],
          "kind": "money", "versus": f"on {hood_deals}"},
-        {"label": f"{borough} median $/sq ft", "value": gap["borough_median"],
+        {"label": f"{borough} median $/{unit}", "value": gap["borough_median"],
          "kind": "money", "versus": f"on {borough_deals}"},
     ])
 
 
-def value_years_section(years: pd.DataFrame, hood: str, type_name: str, price: str) -> None:
+def years_title(years: pd.DataFrame, hood: str, unit: str) -> str:
+    """The yearly headline. A rise or fall only when the first and last years
+    each have at least 10 priced deals (AC-4, AC-22)."""
+    first, last = years.iloc[0], years.iloc[-1]
+    if pd.isna(last["median_price_per_sq_ft"]):
+        return f"{hood}: not enough deals for a price per {unit} in {int(last['year'])}"
+    latest = (f"{hood}: {charts.fmt(last['median_price_per_sq_ft'], 'money')} per {unit} "
+              f"in {int(last['year'])}")
+    if len(years) == 1:
+        return latest
+    if min(first["priced_deals"], last["priced_deals"]) < metrics.MIN_DEALS:
+        return f"{latest}; not enough deals to compare with {int(first['year'])}"
+    direction = "down" if last["median_price_per_sq_ft"] < first["median_price_per_sq_ft"] else "up"
+    return (f"{latest}, {direction} from "
+            f"{charts.fmt(first['median_price_per_sq_ft'], 'money')} in {int(first['year'])}")
+
+
+def value_years_section(years: pd.DataFrame, hood: str, type_name: str, price: str,
+                        unit: str) -> None:
     """Question 12: the chosen neighborhood's price per square foot, year by year."""
     if years.empty:
         charts.nothing_to_show(f"{hood}, {type_name}")
         return
-    first, last = years.iloc[0], years.iloc[-1]
-    direction = "down" if last["median_price_per_sq_ft"] < first["median_price_per_sq_ft"] else "up"
     charts.headline(
-        f"{hood}: {charts.fmt(last['median_price_per_sq_ft'], 'money')} per sq ft in "
-        f"{int(last['year'])}, {direction} from "
-        f"{charts.fmt(first['median_price_per_sq_ft'], 'money')} in {int(first['year'])}",
-        f"{price.capitalize()}, {type_name}, 1 January to 30 September of each year.",
+        years_title(years, hood, unit),
+        f"{price.capitalize()}, 1 January to 30 September of each year. A rise or fall "
+        f"is stated only when both years have at least {metrics.MIN_DEALS} priced deals.",
     )
     charts.show(charts.trend_line(years, "year", "median_price_per_sq_ft"))
+    median = f"Median $/{unit}"
     table = pd.DataFrame({
         "Year": years["year"].astype(int),
         "Deals": years["deals"].astype(int),
-        "Median $/sq ft": years["median_price_per_sq_ft"],
+        "Priced deals": years["priced_deals"].astype(int),
+        median: years["median_price_per_sq_ft"],
     })
-    st.dataframe(table.style.format({"Deals": "{:,.0f}", "Median $/sq ft": money_text},
-                                    na_rep="–"),
+    st.dataframe(table.style.format({"Deals": "{:,.0f}", "Priced deals": "{:,.0f}",
+                                     median: money_text}, na_rep="–"),
                  hide_index=True, width="stretch",
                  column_config={"Year": st.column_config.NumberColumn(format="%d")})
 
@@ -785,10 +834,12 @@ def best_value() -> None:
     hood_id = int(ranking.set_index("neighborhood_name").loc[hood, "neighborhood_id"])
     gap = load_gap(hood_id, category_ids)
 
-    value_overview(borough, ranking, gap, price)
-    most_space_section(ranking, borough, type_name, price)
-    gap_section(gap, borough, type_name, price)
-    value_years_section(load_neighborhood_years(hood_id, category_ids), hood, type_name, price)
+    unit = value_unit(choice)
+    value_overview(borough, ranking, gap, price, unit)
+    most_space_section(ranking, borough, price, unit)
+    gap_section(gap, borough, price, unit)
+    value_years_section(load_neighborhood_years(hood_id, category_ids), hood, type_name, price,
+                        unit)
     real_sale_note()
 
 

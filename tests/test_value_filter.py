@@ -108,7 +108,9 @@ def test_ac18_value_filter_reconciles(deals, names, borough, type_name):
         assert abs(value - expected.loc[name, "space"]) < 0.5, name
     assert sorted(_neighborhood_options(app)) == sorted(expected.index)
     assert abs(_tile(app, "per $1") - expected["space"].iloc[0]) <= 0.5
-    headline = f"In {borough}, {expected.index[0]} buys the most space"
+    # One qualifying neighborhood: "is the only neighborhood" (#44); else "buys the most space".
+    verb = "is the only neighborhood" if len(expected) == 1 else "buys the most space"
+    headline = f"In {borough}, {expected.index[0]} {verb}"
     assert headline.upper() in _words(app).upper(), "The takeaway names the winner"
     # "total ascending" draws the largest bar at the top.
     assert _bar_order(app) == ["total ascending"], "Bars run from most to least space"
@@ -141,12 +143,15 @@ def test_ac19_value_filter_reconciles(engine, deals, names, borough, type_name):
     assert abs(_tile(app, "Gap") - gap) <= 0.05
     assert abs(_tile(app, "Borough median") - borough_median) <= 0.5
 
-    borough_deals = int((period["borough_id"] == BOROUGH_IDS[borough]).sum())
-    shown = _metric(app, "Borough median $/sq ft").delta
+    unit = "lot sq ft" if type_name == "Vacant land" else "sq ft"  # spec: vacant land per lot
+    in_borough = period[period["borough_id"] == BOROUGH_IDS[borough]]
+    borough_deals, borough_priced = len(in_borough), int(in_borough["price_per_sq_ft"].count())
+    shown = _metric(app, f"Borough median $/{unit}").delta
     base, price = shown.split(f"; {hood} is $")
-    assert base == f"{borough}, {borough_deals:,} deals"
+    # #44: the deals behind the median are named beside the total.
+    assert base == f"{borough}, {borough_deals:,} deals, {borough_priced:,} with a price per {unit}"
     assert abs(float(price.replace(",", "")) - hood_median) <= 0.5
-    hood_tile = _metric(app, f"{hood} median $/sq ft")
+    hood_tile = _metric(app, f"{hood} median $/{unit}")
     assert abs(float(hood_tile.value.strip("$").replace(",", "")) - hood_median) <= 0.5
     priced = int(period[period["neighborhood_id"] == hood_id]["price_per_sq_ft"].count())
     assert hood_tile.delta == f"on {priced:,} priced deals"
@@ -171,7 +176,8 @@ def test_ac20_value_filter_reconciles(engine, deals, names, borough, type_name):
     assert tables, "A table with Year and Deals columns"
     assert [int(v) for v in tables[0]["Year"]] == [int(y) for y in by_year.index]
     assert [int(v) for v in tables[0]["Deals"]] == [int(n) for n in by_year["size"]]
-    medians = [float(v) for v in tables[0]["Median $/sq ft"]]
+    unit = "lot sq ft" if type_name == "Vacant land" else "sq ft"  # spec: vacant land per lot
+    medians = [float(v) for v in tables[0][f"Median $/{unit}"]]
     assert medians == pytest.approx(list(by_year["median"]), abs=0.01, nan_ok=True)
 
     latest = f"{hood}: ${by_year.loc[2026, 'median']:,.0f} per"
