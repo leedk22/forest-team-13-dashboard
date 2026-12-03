@@ -151,7 +151,9 @@ def deal_price_per_sq_ft(engine: sqlalchemy.Engine) -> pd.DataFrame:
 
 
 def price_per_sq_ft_by_year(
-    engine: sqlalchemy.Engine, borough_id: int | None = None
+    engine: sqlalchemy.Engine,
+    borough_id: int | None = None,
+    category_ids: tuple[int, ...] | None = None,
 ) -> pd.DataFrame:
     """Deals and building median price per square foot per year, 1 Jan to 30 Sep
     (spec: Deal count (period), Median price per square foot (period)).
@@ -160,26 +162,34 @@ def price_per_sq_ft_by_year(
     property types; the median uses buildings only (category_id 7, 8, 14, 18,
     25), since vacant land is priced per lot square foot, a different measure.
 
-    Columns: year, deals, priced_deals (buildings with a price per square
-    foot), median_price_per_sq_ft.
+    category_ids is the property type chosen on the screen, as in
+    borough_recovery: None for all five types (deals over all five, median
+    over buildings only), or one type's category_ids (deals and median over
+    that type only; vacant land is priced per lot square foot).
+
+    Columns: year, deals, priced_deals (deals in the median with a price per
+    square foot), median_price_per_sq_ft.
     """
+    all_types = (5, 7, 8, 14, 18, 25, 26)
+    deal_ids = list(all_types if category_ids is None else category_ids)
+    price_ids = list(BUILDING_CATEGORY_IDS if category_ids is None else category_ids)
     return read_sql(
         engine,
         _PRICED_SQL
         + """
         SELECT EXTRACT(YEAR FROM sale_date)::int AS year,
-               COUNT(*) AS deals,
+               COUNT(*) FILTER (WHERE category_id = ANY(:deal_ids)) AS deals,
                COUNT(price_per_sq_ft) FILTER (
-                   WHERE category_id IN (7, 8, 14, 18, 25)) AS priced_deals,
+                   WHERE category_id = ANY(:price_ids)) AS priced_deals,
                PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY price_per_sq_ft) FILTER (
-                   WHERE category_id IN (7, 8, 14, 18, 25)) AS median_price_per_sq_ft
+                   WHERE category_id = ANY(:price_ids)) AS median_price_per_sq_ft
         FROM priced
         WHERE EXTRACT(MONTH FROM sale_date) <= 9
           AND (CAST(:borough_id AS int) IS NULL OR borough_id = CAST(:borough_id AS int))
         GROUP BY 1
         ORDER BY 1
         """,
-        {"borough_id": borough_id},
+        {"borough_id": borough_id, "deal_ids": deal_ids, "price_ids": price_ids},
     )
 
 
