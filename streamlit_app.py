@@ -103,6 +103,11 @@ def recovery_takeaway(boroughs: pd.DataFrame) -> str:
     return "; ".join(parts)
 
 
+def money_text(value: float) -> str:
+    """A price in a table: whole dollars, with cents under $10."""
+    return charts.fmt(value, "money")
+
+
 def borough_table(boroughs: pd.DataFrame) -> None:
     """Question 5: each borough's 2026 beside its 2023, with the verdict."""
     table = pd.DataFrame({
@@ -110,14 +115,14 @@ def borough_table(boroughs: pd.DataFrame) -> None:
         "Deals 2023": boroughs["deals_2023"],
         "Deals 2026": boroughs["deals_2026"],
         "Deal change": boroughs["deals_change_pct"].map(signed_percent),
-        "$/sq ft 2023": boroughs["median_2023"].round(),
-        "$/sq ft 2026": boroughs["median_2026"].round(),
+        "$/sq ft 2023": boroughs["median_2023"].round(2),
+        "$/sq ft 2026": boroughs["median_2026"].round(2),
         "Price change": boroughs["price_change_pct"].map(signed_percent),
         "Verdict": boroughs["verdict"].str.capitalize(),
     })
     counts = st.column_config.NumberColumn(format="localized")
     # A Styler writes $1,234 on screen while the column stays a sortable number.
-    money = {"$/sq ft 2023": "${:,.0f}", "$/sq ft 2026": "${:,.0f}"}
+    money = {"$/sq ft 2023": money_text, "$/sq ft 2026": money_text}
     st.dataframe(
         table.style.format(money, na_rep="\u2013"), hide_index=True, width="stretch",
         column_config={"Deals 2023": counts, "Deals 2026": counts},
@@ -147,12 +152,15 @@ def overview(boroughs: pd.DataFrame, then: pd.Series, now: pd.Series, choice: st
     charts.kpi_row([
         {"label": "2026 deals", "value": now["deals"], "kind": "count",
          "delta": now["deals"] - then["deals"], "versus": "vs 2023"},
-        {"label": "Deals vs 2023", "value": deals_change, "kind": "percent"},
+        {"label": "Deals vs 2023", "value": deals_change, "kind": "percent",
+         "versus": f"{now['deals']:,.0f} against {then['deals']:,.0f}"},
         {"label": "2026 median price per sq ft", "value": now["median_price_per_sq_ft"],
          "kind": "money",
          "delta": now["median_price_per_sq_ft"] - then["median_price_per_sq_ft"],
          "versus": "vs 2023"},
-        {"label": "Price per sq ft vs 2023", "value": price_change, "kind": "percent"},
+        {"label": "Price per sq ft vs 2023", "value": price_change, "kind": "percent",
+         "versus": (f"{charts.fmt(now['median_price_per_sq_ft'], 'money')} against "
+                    f"{charts.fmt(then['median_price_per_sq_ft'], 'money')}")},
     ])
 
 
@@ -542,7 +550,7 @@ def type_table(types: pd.DataFrame) -> None:
                       for label, ok in zip(ordered["label"], ordered["qualifies"])],
     })
     counts = st.column_config.NumberColumn(format="localized")
-    money = {"$/sq ft 2025": "${:,.0f}", "$/sq ft 2026": "${:,.0f}"}
+    money = {"$/sq ft 2025": money_text, "$/sq ft 2026": money_text}
     changes = ["Price change", "Deal change"]
     percent = st.column_config.NumberColumn(format="%+.1f%%")
     styled = (table.style.format(money, na_rep="–")
@@ -669,20 +677,22 @@ def value_overview(borough: str, ranking: pd.DataFrame, gap: pd.Series, price: s
         {"label": "Best sq ft per $1M", "value": best["sq_ft_per_million"], "kind": "count",
          "versus": f"{best['neighborhood_name']}, vs {borough_space} for {borough}"},
         {"label": "Borough median $/sq ft", "value": gap["borough_median"], "kind": "money",
-         "versus": f"{borough}, {int(gap['borough_deals']):,} deals"},
+         "versus": (f"{borough}, {int(gap['borough_deals']):,} deals; "
+                    f"{gap['neighborhood_name']} is "
+                    f"{charts.fmt(gap['neighborhood_median'], 'money')}")},
         {"label": "Gap vs borough", "value": gap["gap_pct"] / 100, "kind": "percent",
          "versus": f"{gap['neighborhood_name']} (negative = cheaper)"},
     ])
 
 
-def most_space_section(ranking: pd.DataFrame, type_name: str, price: str) -> None:
+def most_space_section(ranking: pd.DataFrame, borough: str, type_name: str, price: str) -> None:
     """Question 10: every qualifying neighborhood, most space per $1 million first."""
     best, worst = ranking.iloc[0], ranking.iloc[-1]
     charts.headline(
         f"{best['neighborhood_name']} gives {charts.fmt(best['sq_ft_per_million'], 'count')} "
         f"sq ft per $1 million; {worst['neighborhood_name']} only "
         f"{charts.fmt(worst['sq_ft_per_million'], 'count')}",
-        f"Square feet per \\$1 million (1,000,000 / {price}), {type_name}, {VALUE_PERIOD}. "
+        f"Square feet per \\$1 million (1,000,000 / {price}), {type_name}, {borough}, {VALUE_PERIOD}. "
         f"All {len(ranking)} neighborhoods with at least {metrics.MIN_DEALS} priced deals.",
     )
     charts.show(charts.ranked_bar(
@@ -696,7 +706,10 @@ def gap_section(gap: pd.Series, borough: str, type_name: str, price: str) -> Non
     pct = gap["gap_pct"]
     hood = gap["neighborhood_name"]
     if pd.isna(pct):
-        charts.headline(f"{hood} has too few priced deals to compare with {borough}")
+        charts.headline(
+            f"{hood} has too few priced deals to compare with {borough}",
+            f"Gap vs borough: {price}, {type_name}, {VALUE_PERIOD}.",
+        )
         return
     side = "below" if pct < 0 else "above"
     hood_deals = f"{int(gap['priced_deals']):,} priced deals"
@@ -733,7 +746,8 @@ def value_years_section(years: pd.DataFrame, hood: str, type_name: str, price: s
         "Deals": years["deals"].astype(int),
         "Median $/sq ft": years["median_price_per_sq_ft"],
     })
-    st.dataframe(table.style.format({"Median $/sq ft": "${:,.0f}"}, na_rep="–"),
+    st.dataframe(table.style.format({"Deals": "{:,.0f}", "Median $/sq ft": money_text},
+                                    na_rep="–"),
                  hide_index=True, width="stretch",
                  column_config={"Year": st.column_config.NumberColumn(format="%d")})
 
@@ -762,7 +776,7 @@ def best_value() -> None:
     gap = load_gap(hood_id, category_ids)
 
     value_overview(borough, ranking, gap, price)
-    most_space_section(ranking, type_name, price)
+    most_space_section(ranking, borough, type_name, price)
     gap_section(gap, borough, type_name, price)
     value_years_section(load_neighborhood_years(hood_id, category_ids), hood, type_name, price)
     real_sale_note()

@@ -1,9 +1,8 @@
 # Design
 
 How the dashboard looks: each screen as drawn, and the style rules every
-chart follows. `/dashkit:design` draws the screens from `spec.md` and builds
-`mockup.py`; `/dashkit:review-dashboard` checks the finished app against this
-file. The rules live in code in `dashboard/charts.py` and
+chart follows. `/dashkit:design` draws the screens from `spec.md`;
+`/dashkit:review-dashboard` checks the finished app against this file. The rules live in code in `dashboard/charts.py` and
 `.streamlit/config.toml`; change a rule here and there together. Once the
 dashboard is finished, the team makes the look its own in Make it yours
 (`/dashkit:make-it-yours`).
@@ -39,7 +38,6 @@ returns. All periods are January to September.
 SIDEBAR            MAIN
 Property type      Takeaway: "Manhattan and Brooklyn are back above 2023;
  [All types v]       the Bronx is not" (computed)
-                   [Mockup warning, until the mockup is removed]
                    TILES
                    [2026 deals] [vs 2023] [2026 median $/sq ft] [vs 2023]
 
@@ -167,7 +165,7 @@ change, with this file updated in the same commit.
 | Change over time | A line | `charts.trend_line` |
 | Shares of a whole (up to five parts) | Horizontal bars of percentages, not a pie | `charts.ranked_bar(kind="percent")` |
 | Exact values someone will look up | A table | `st.dataframe` |
-| Share of deals by property type for a chosen year (Screen 3, question 9 only) | Pie with labeled percentages and a Year dropdown | `charts.share_pie` (new) |
+| Share of deals by property type for a chosen year (Screen 3, question 9 only) | Pie with labeled percentages and a Year dropdown | `charts.share_pie` |
 
 Anything else (a distribution, two measures against each other): agree on
 the chart with the team before building it, and add a row here.

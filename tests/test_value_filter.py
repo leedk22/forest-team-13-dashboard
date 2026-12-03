@@ -142,7 +142,10 @@ def test_ac19_value_filter_reconciles(engine, deals, names, borough, type_name):
     assert abs(_tile(app, "Borough median") - borough_median) <= 0.5
 
     borough_deals = int((period["borough_id"] == BOROUGH_IDS[borough]).sum())
-    assert _metric(app, "Borough median $/sq ft").delta == f"{borough}, {borough_deals:,} deals"
+    shown = _metric(app, "Borough median $/sq ft").delta
+    base, price = shown.split(f"; {hood} is $")
+    assert base == f"{borough}, {borough_deals:,} deals"
+    assert abs(float(price.replace(",", "")) - hood_median) <= 0.5
     hood_tile = _metric(app, f"{hood} median $/sq ft")
     assert abs(float(hood_tile.value.strip("$").replace(",", "")) - hood_median) <= 0.5
     priced = int(period[period["neighborhood_id"] == hood_id]["price_per_sq_ft"].count())
