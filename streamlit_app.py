@@ -367,16 +367,19 @@ def load_neighborhood_years(neighborhood_id: int, category_ids: tuple[int, ...])
 def value_overview(borough: str, ranking: pd.DataFrame, gap: pd.Series, price: str) -> None:
     """The takeaway and tiles: the best buy, the borough median, the chosen gap."""
     best = ranking.iloc[0]
+    best_space = charts.fmt(best["sq_ft_per_million"], "count")
+    # The borough as a whole, by the same formula: 1,000,000 / its median.
+    borough_space = charts.fmt(1_000_000 / gap["borough_median"], "count")
     charts.takeaway(
-        f"In {borough}, {best['neighborhood_name']} buys the most space per $1 million",
+        f"In {borough}, {best['neighborhood_name']} buys the most space per $1 million: "
+        f"{best_space} sq ft",
         f"{price.capitalize()}, {VALUE_PERIOD}. Neighborhoods with at least "
         f"{metrics.MIN_DEALS} priced deals.",
     )
     charts.kpi_row([
         {"label": "Best sq ft per $1M", "value": best["sq_ft_per_million"], "kind": "count",
-         "versus": best["neighborhood_name"]},
-        # In cents: the borough median is the yardstick the gap is measured against.
-        {"label": "Borough median $/sq ft", "value": gap["borough_median"], "kind": "cents",
+         "versus": f"{best['neighborhood_name']}, vs {borough_space} for {borough}"},
+        {"label": "Borough median $/sq ft", "value": gap["borough_median"], "kind": "money",
          "versus": f"{borough}, {int(gap['borough_deals']):,} deals"},
         {"label": "Gap vs borough", "value": gap["gap_pct"] / 100, "kind": "percent",
          "versus": f"{gap['neighborhood_name']} (negative = cheaper)"},
