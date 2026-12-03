@@ -407,17 +407,18 @@ def gap_section(gap: pd.Series, borough: str, type_name: str, price: str) -> Non
         charts.headline(f"{hood} has too few priced deals to compare with {borough}")
         return
     side = "below" if pct < 0 else "above"
+    hood_deals = f"{int(gap['priced_deals']):,} priced deals"
+    borough_deals = f"{int(gap['borough_deals']):,} deals"
     charts.headline(
         f"{hood} is {charts.fmt(abs(pct) / 100, 'percent')} {side} the {borough} median",
         f"Gap vs borough: {price}, {type_name}, {VALUE_PERIOD}; negative means cheaper "
-        f"than the borough. {hood}: {int(gap['priced_deals']):,} priced deals; "
-        f"{borough}: {int(gap['borough_deals']):,} deals.",
+        f"than the borough. {hood}: {hood_deals}; {borough}: {borough_deals}.",
     )
     charts.kpi_row([
         {"label": f"{hood} median $/sq ft", "value": gap["neighborhood_median"],
-         "kind": "money", "versus": f"on {int(gap['priced_deals']):,} priced deals"},
+         "kind": "money", "versus": f"on {hood_deals}"},
         {"label": f"{borough} median $/sq ft", "value": gap["borough_median"],
-         "kind": "money", "versus": f"on {int(gap['borough_deals']):,} deals"},
+         "kind": "money", "versus": f"on {borough_deals}"},
     ])
 
 
