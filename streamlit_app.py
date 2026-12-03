@@ -30,6 +30,11 @@ def load_recovery(category_ids: tuple[int, ...] | None = None):
     return boroughs.set_index("borough_name").loc[BOROUGH_ORDER].reset_index()
 
 
+@st.cache_data(ttl=600)
+def load_momentum():
+    return metrics.neighborhood_change(db.get_engine())
+
+
 def property_type_filter() -> str:
     """The sidebar dropdown: all five property types, or one."""
     return st.sidebar.selectbox("Property type", [ALL_TYPES, *metrics.PROPERTY_TYPES])
@@ -209,4 +214,137 @@ def market_recovery() -> None:
     real_sale_note()
 
 
-market_recovery()
+MOMENTUM_PERIOD = "2026 against 2025, 1 January to 30 September, all property types"
+MOMENTUM_MEASURES = (
+    "Price is the building median price per square foot (vacant land left out); "
+    "deals count all five types."
+)
+NOT_ENOUGH = metrics.NOT_ENOUGH_DEALS.capitalize()
+NO_LABEL = "No label"
+ALL_DIRECTIONS = "All"
+
+
+def momentum_overview(hoods: pd.DataFrame) -> None:
+    """The takeaway and tiles: how many neighborhoods are heating and cooling."""
+    heating = int((hoods["label"] == metrics.HEATING).sum())
+    cooling = int((hoods["label"] == metrics.COOLING).sum())
+    qualifying = int(hoods["qualifies"].sum())
+    charts.takeaway(
+        f"{heating} neighborhoods are heating, {cooling} cooling",
+        f"{MOMENTUM_PERIOD}. {MOMENTUM_MEASURES} Heating: price and deals both up; "
+        f"cooling: both down. Counted over the {qualifying} of {len(hoods)} neighborhoods "
+        f"with at least {metrics.MIN_DEALS} deals, and {metrics.MIN_DEALS} priced deals, "
+        "in both years.",
+    )
+    enough = f"of {qualifying} with enough deals"
+    charts.kpi_row([
+        {"label": "Heating", "value": heating, "kind": "count", "versus": enough},
+        {"label": "Cooling", "value": cooling, "kind": "count", "versus": enough},
+        {"label": "Neighborhoods with enough deals", "value": qualifying, "kind": "count",
+         "versus": f"of {len(hoods)} with a deal"},
+    ])
+
+
+def change_extremes(heating: pd.DataFrame, cooling: pd.DataFrame) -> str:
+    """Question 2's headline: the biggest rise and fall, where there is one."""
+    parts = []
+    if len(heating):
+        top = heating.loc[heating["change"].idxmax()]
+        parts.append(f"{top['neighborhood_name']} rose most, "
+                     f"{signed_percent(top['price_change_pct'])}")
+    if len(cooling):
+        bottom = cooling.loc[cooling["change"].idxmin()]
+        parts.append(f"{bottom['neighborhood_name']} fell most, "
+                     f"{signed_percent(bottom['price_change_pct'])}")
+    return "; ".join(parts) or "No neighborhood is heating or cooling"
+
+
+def heating_cooling_section(hoods: pd.DataFrame) -> None:
+    """Question 2: the top 10 heating and every cooling neighborhood, side by side."""
+    bars = hoods.assign(change=hoods["price_change_pct"] / 100)  # a fraction for the % labels
+    heating = bars[bars["label"] == metrics.HEATING]
+    cooling = bars[bars["label"] == metrics.COOLING]
+    charts.headline(
+        change_extremes(heating, cooling),
+        f"Change in median price per square foot, {MOMENTUM_PERIOD}. {MOMENTUM_MEASURES} "
+        "Neighborhoods with mixed signals or no label appear only in the table below.",
+    )
+    left, right = st.columns(2)
+    with left:
+        st.markdown(f"**Heating: the top {min(10, len(heating))} of {len(heating)}**")
+        if len(heating):
+            charts.show(charts.ranked_bar(heating, "neighborhood_name", "change",
+                                          kind="percent"))
+        else:
+            charts.nothing_to_show("heating neighborhoods")
+    with right:
+        st.markdown(f"**Cooling: all {len(cooling)}**")
+        if len(cooling):
+            charts.show(charts.ranked_bar(cooling, "neighborhood_name", "change",
+                                          kind="percent", top=len(cooling), smallest=True))
+        else:
+            charts.nothing_to_show("cooling neighborhoods")
+
+
+def change_text(value: float) -> str:
+    """A change as this table writes it: "+64.2%", or "Not enough deals"."""
+    return NOT_ENOUGH if pd.isna(value) else f"{value:+.1f}%"
+
+
+def direction_text(label: str | None, qualifies: bool) -> str:
+    """The Direction cell: the label; "No label" when price or deals are flat;
+    "Not enough deals" when there are too few to judge."""
+    if label is not None and not pd.isna(label):
+        return label.capitalize()
+    return NO_LABEL if qualifies else NOT_ENOUGH
+
+
+def neighborhood_table(hoods: pd.DataFrame) -> None:
+    """Questions 1 and 3: every neighborhood, its two changes, and its label."""
+    mixed = hoods[hoods["label"] == metrics.PRICE_UP_DEALS_DOWN]
+    sentence = f"{len(mixed)} neighborhoods saw prices rise on falling deals"
+    if len(mixed):
+        lead = mixed.loc[mixed["price_change_pct"].idxmax()]
+        sentence += (f", led by {lead['neighborhood_name']} "
+                     f"({signed_percent(lead['price_change_pct'])} price)")
+    charts.headline(
+        sentence,
+        f"Every neighborhood with a deal in either year, {MOMENTUM_PERIOD}. "
+        f"{MOMENTUM_MEASURES} Listed by price change, largest rise first. "
+        f"\"{NOT_ENOUGH}\" where either year has fewer than {metrics.MIN_DEALS} deals, or "
+        f"fewer than {metrics.MIN_DEALS} with a price per square foot.",
+    )
+    ordered = hoods.sort_values("price_change_pct", ascending=False, na_position="last")
+    table = pd.DataFrame({
+        "Neighborhood": ordered["neighborhood_name"],
+        "Price change": ordered["price_change_pct"].map(change_text),
+        "Deal change": ordered["deals_change_pct"].map(change_text),
+        "Direction": [direction_text(label, ok)
+                      for label, ok in zip(ordered["label"], ordered["qualifies"])],
+    })
+    # Question 3: narrow this table (only) to one Direction label.
+    labels = [metrics.HEATING, metrics.COOLING, metrics.DEALS_UP_PRICE_DOWN,
+              metrics.PRICE_UP_DEALS_DOWN]
+    choice = st.selectbox(
+        "Direction", [ALL_DIRECTIONS, *(l.capitalize() for l in labels), NO_LABEL, NOT_ENOUGH]
+    )
+    if choice != ALL_DIRECTIONS:
+        table = table[table["Direction"] == choice]
+    if table.empty:
+        charts.nothing_to_show(f"\"{choice}\"")
+    else:
+        st.dataframe(table, hide_index=True, width="stretch")
+
+
+def neighborhood_momentum() -> None:
+    """Screen 2: which neighborhoods are heating up or cooling off?"""
+    st.title("Neighborhood momentum")
+    hoods = load_momentum()
+    momentum_overview(hoods)
+    heating_cooling_section(hoods)
+    neighborhood_table(hoods)
+    real_sale_note()
+
+
+SCREENS = {"Market recovery": market_recovery, "Neighborhood momentum": neighborhood_momentum}
+SCREENS[st.sidebar.radio("Screen", list(SCREENS))]()

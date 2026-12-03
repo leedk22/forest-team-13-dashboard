@@ -64,9 +64,14 @@ def kpi_row(tiles: list[dict]) -> None:
     Each tile is {"label", "value", "kind"} plus, optionally, "delta" (the
     change against the comparison, same kind, written to the same precision
     as the value) and "versus" (what it is compared with, such as "vs last
-    year").
+    year"). A tile with "versus" but no "delta" shows the comparison in words,
+    without an arrow ("of 40 with enough deals").
     """
     for column, tile in zip(st.columns(len(tiles)), tiles):
+        if tile.get("delta") is None and tile.get("versus"):
+            column.metric(tile["label"], fmt(tile["value"], tile["kind"]), tile["versus"],
+                          delta_color="off", delta_arrow="off")
+            continue
         delta = None
         if tile.get("delta") is not None:
             sign = "+" if float(tile["delta"]) >= 0 else "-"
@@ -89,14 +94,16 @@ def ranked_bar(
     kind: str = "money",
     highlight: str | None = None,
     top: int = 10,
+    smallest: bool = False,
 ) -> go.Figure:
     """Items ranked by size: horizontal bars, largest at the top.
 
     The highlighted item (the largest, unless named) gets the accent color;
     the rest stay neutral. Each bar carries its value, so the chart needs no
-    axis numbers or gridlines.
+    axis numbers or gridlines. smallest=True ranks falls instead: the most
+    negative at the top, highlighted unless another item is named.
     """
-    data = df.nlargest(top, value)
+    data = df.nsmallest(top, value) if smallest else df.nlargest(top, value)
     focus = highlight if highlight is not None else data.iloc[0][label]
     colors = [ACCENT if item == focus else NEUTRAL for item in data[label]]
     d3 = _D3[_kind(kind, data[value].abs().max())]
@@ -108,8 +115,12 @@ def ranked_bar(
         cliponaxis=False,
         hovertemplate=f"%{{y}}: %{{x:{d3}}}<extra></extra>",
     )
-    fig.update_yaxes(categoryorder="total ascending", title=None)
+    fig.update_yaxes(categoryorder="total descending" if smallest else "total ascending",
+                     title=None)
     fig.update_xaxes(visible=False, rangemode="tozero")
+    if (data[value] < 0).any():
+        # Room left of the longest negative bar for its value label.
+        fig.update_xaxes(range=[data[value].min() * 1.35, max(0, data[value].max()) * 1.1])
     return _house(fig, height=max(240, 34 * len(data) + 60))
 
 
