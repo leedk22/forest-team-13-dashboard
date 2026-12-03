@@ -176,8 +176,15 @@ def test_ac11_momentum_screen(screen, independent):
                 for column, value in (("Price change", expected["price_change_pct"]),
                                       ("Deal change", expected["deals_change_pct"]))
             )
-        # AC-4: fewer than 10 deals reads "not enough deals", no label.
-        return (all(str(row[c]).lower() == NOT_ENOUGH for c in ("Price change", "Deal change"))
+        # AC-4: too few priced deals reads "not enough deals" for the price
+        # change and gives no label; the deal change needs only 10 deals in
+        # each year. Changed during #40, approved by Levi Whitener.
+        if expected["deals_change_pct"] is not None and not math.isnan(expected["deals_change_pct"]):
+            deal_ok = (str(row["Deal change"]).endswith("%")
+                       and _number(row["Deal change"]) == round(expected["deals_change_pct"], 1))
+        else:
+            deal_ok = str(row["Deal change"]).lower() == NOT_ENOUGH
+        return (deal_ok and str(row["Price change"]).lower() == NOT_ENOUGH
                 and _direction(row["Direction"]) is None)
 
     for key, expected in independent.iterrows():

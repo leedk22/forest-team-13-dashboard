@@ -13,6 +13,8 @@ rebuilt with window functions, not the GROUP BY in dashboard/metrics.py).
 
 import math
 
+import pandas as pd
+
 from dashboard import metrics
 from test_momentum_filter import ALL_TYPES, BOROUGHS, _independent, _rows, screens  # noqa: F401
 from test_momentum_screen import NOT_ENOUGH, _direction, _number
@@ -115,7 +117,7 @@ def test_ac4_neighborhood_change_deal_change_without_price_change(engine):
                 _expected_deal_change(figures), 1
             ), key
             assert math.isnan(row["price_change_pct"]), key
-            assert row["label"] is None, key
+            assert pd.isna(row["label"]), key
 
 
 def _borough_id(engine, name: str) -> int:

@@ -314,9 +314,10 @@ def neighborhood_change(
     neighborhood_id, neighborhood_name, borough_id, deals_2025, deals_2026,
     priced_2025, priced_2026 (deals with a price per square foot),
     median_2025, median_2026, qualifies (at least 10 deals and 10 priced deals
-    in both periods), deals_change_pct and price_change_pct (percent; empty
-    when the neighborhood does not qualify), and label (one of the four
-    Direction labels, or None).
+    in both periods), deals_change_pct (percent; empty unless there are at
+    least 10 deals in both periods), price_change_pct (percent; empty unless
+    the neighborhood qualifies), and label (one of the four Direction labels,
+    or None).
     """
     all_types = (5, 7, 8, 14, 18, 25, 26)
     deal_ids = list(all_types if category_ids is None else category_ids)
@@ -361,9 +362,12 @@ def neighborhood_change(
     result["qualifies"] = (
         result[["deals_2025", "deals_2026", "priced_2025", "priced_2026"]].min(axis=1) >= MIN_DEALS
     )
+    # AC-4: a deal change needs 10 deals in each year; only the price change
+    # (and so the label) also needs 10 priced deals in each year.
+    enough_deals = result[["deals_2025", "deals_2026"]].min(axis=1) >= MIN_DEALS
     result["deals_change_pct"] = (
         (result["deals_2026"] - result["deals_2025"]) / result["deals_2025"] * 100
-    ).where(result["qualifies"])
+    ).where(enough_deals)
     result["price_change_pct"] = (
         (result["median_2026"] - result["median_2025"]) / result["median_2025"] * 100
     ).where(result["qualifies"])
