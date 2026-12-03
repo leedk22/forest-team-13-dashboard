@@ -9,10 +9,22 @@ from pathlib import Path
 
 import pytest
 from sqlalchemy import text
+from streamlit.runtime.secrets import secrets_singleton
 
 from dashboard import db
 
 SECRETS = Path(__file__).resolve().parent.parent / ".streamlit" / "secrets.toml"
+
+
+@pytest.fixture(autouse=True)
+def fresh_streamlit_secrets():
+    """Forget the secrets Streamlit remembered, after every test.
+
+    One test runs the app with the placeholder password; without this, every
+    later test that opens the app would be handed that same placeholder.
+    """
+    yield
+    secrets_singleton._secrets = None
 
 
 @pytest.fixture(scope="session")
