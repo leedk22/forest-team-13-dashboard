@@ -25,10 +25,11 @@ def load_years():
 
 @st.cache_data(ttl=600)
 def load_recovery():
-    return metrics.borough_recovery(db.get_engine())
+    boroughs = metrics.borough_recovery(db.get_engine())
+    return boroughs.set_index("borough_name").loc[BOROUGH_ORDER].reset_index()
 
 
-def change(now: float, then: float) -> float:
+def fraction_change(now: float, then: float) -> float:
     """Change as a fraction: 0.163 means up 16.3%."""
     return (now - then) / then
 
@@ -97,15 +98,10 @@ def real_sale_note() -> None:
     )
 
 
-def market_recovery() -> None:
-    """Screen 1: has the market bounced back since 2023?"""
-    st.title("Market recovery")
-    boroughs = load_recovery().set_index("borough_name").loc[BOROUGH_ORDER].reset_index()
-    years = load_years()
-    by_year = years.set_index("year")
-    then, now = by_year.loc[2023], by_year.loc[2026]
-    deals_change = change(now["deals"], then["deals"])
-    price_change = change(now["median_price_per_sq_ft"], then["median_price_per_sq_ft"])
+def overview(then: pd.Series, now: pd.Series) -> None:
+    """The takeaway and headline numbers: 2026 against 2023."""
+    deals_change = fraction_change(now["deals"], then["deals"])
+    price_change = fraction_change(now["median_price_per_sq_ft"], then["median_price_per_sq_ft"])
 
     st.markdown(
         f"**Against 2023, 2026 deals are {up_or_down(deals_change)} and the building "
@@ -122,6 +118,9 @@ def market_recovery() -> None:
         {"label": "Price per sq ft vs 2023", "value": price_change, "kind": "percent"},
     ])
 
+
+def verdict_section(boroughs: pd.DataFrame) -> None:
+    """Question 6: is the market back, borough by borough?"""
     charts.headline(
         recovery_takeaway(boroughs),
         "Recovered: 2026 deals and median price per square foot both at or above 2023. "
@@ -131,6 +130,9 @@ def market_recovery() -> None:
         [(b.borough_name, b.verdict.capitalize()) for b in boroughs.itertuples()]
     )
 
+
+def trend_sections(years: pd.DataFrame, then: pd.Series, now: pd.Series) -> None:
+    """Question 4: deals and price for each year."""
     period = "1 January to 30 September of each year"
     charts.headline(
         f"Deals went from {then['deals']:,.0f} in 2023 to {now['deals']:,.0f} in 2026",
@@ -144,16 +146,32 @@ def market_recovery() -> None:
     )
     charts.show(charts.trend_line(years, "year", "median_price_per_sq_ft", kind="money"))
 
+
+def borough_section(boroughs: pd.DataFrame) -> None:
+    """Question 5: each borough, 2026 against 2023."""
     more_deals = int((boroughs["deals_2026"] >= boroughs["deals_2023"]).sum())
     higher_price = int((boroughs["median_2026"] >= boroughs["median_2023"]).sum())
     charts.headline(
-        f"{more_deals} of 5 boroughs have at least as many deals as in 2023; "
-        f"{higher_price} of 5 are at or above their 2023 price",
+        f"{more_deals} of {len(boroughs)} boroughs have at least as many deals as in 2023; "
+        f"{higher_price} of {len(boroughs)} are at or above their 2023 price",
         "Each borough, 2026 against 2023, 1 January to 30 September. Deals count all "
         "five property types; price is the building median price per square foot.",
     )
     borough_table(boroughs)
 
+
+def market_recovery() -> None:
+    """Screen 1: has the market bounced back since 2023?"""
+    st.title("Market recovery")
+    years = load_years()
+    by_year = years.set_index("year")
+    then, now = by_year.loc[2023], by_year.loc[2026]
+    boroughs = load_recovery()
+
+    overview(then, now)
+    verdict_section(boroughs)
+    trend_sections(years, then, now)
+    borough_section(boroughs)
     real_sale_note()
 
 
