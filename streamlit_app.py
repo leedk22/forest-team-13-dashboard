@@ -346,18 +346,134 @@ def neighborhood_momentum() -> None:
     real_sale_note()
 
 
+VALUE_PERIOD = f"1 January to 30 September {metrics.BEST_VALUE_YEAR}"
+
+
+@st.cache_data(ttl=600)
+def load_value_ranking(borough_id: int, category_ids: tuple[int, ...]):
+    return metrics.best_value_ranking(db.get_engine(), borough_id, category_ids)
+
+
+@st.cache_data(ttl=600)
+def load_gap(neighborhood_id: int, category_ids: tuple[int, ...]):
+    return metrics.gap_vs_borough(db.get_engine(), neighborhood_id, category_ids).iloc[0]
+
+
+@st.cache_data(ttl=600)
+def load_neighborhood_years(neighborhood_id: int, category_ids: tuple[int, ...]):
+    return metrics.neighborhood_price_by_year(db.get_engine(), neighborhood_id, category_ids)
+
+
+def value_overview(borough: str, ranking: pd.DataFrame, gap: pd.Series, price: str) -> None:
+    """The takeaway and tiles: the best buy, the borough median, the chosen gap."""
+    best = ranking.iloc[0]
+    charts.takeaway(
+        f"In {borough}, {best['neighborhood_name']} buys the most space per $1 million",
+        f"{price.capitalize()}, {VALUE_PERIOD}. Neighborhoods with at least "
+        f"{metrics.MIN_DEALS} priced deals.",
+    )
+    charts.kpi_row([
+        {"label": "Best sq ft per $1M", "value": best["sq_ft_per_million"], "kind": "count",
+         "versus": best["neighborhood_name"]},
+        # In cents: the borough median is the yardstick the gap is measured against.
+        {"label": "Borough median $/sq ft", "value": gap["borough_median"], "kind": "cents",
+         "versus": f"{borough}, {int(gap['borough_deals']):,} deals"},
+        {"label": "Gap vs borough", "value": gap["gap_pct"] / 100, "kind": "percent",
+         "versus": f"{gap['neighborhood_name']} (negative = cheaper)"},
+    ])
+
+
+def most_space_section(ranking: pd.DataFrame, type_name: str, price: str) -> None:
+    """Question 10: every qualifying neighborhood, most space per $1 million first."""
+    best, worst = ranking.iloc[0], ranking.iloc[-1]
+    charts.headline(
+        f"{best['neighborhood_name']} gives {charts.fmt(best['sq_ft_per_million'], 'count')} "
+        f"sq ft per $1 million; {worst['neighborhood_name']} only "
+        f"{charts.fmt(worst['sq_ft_per_million'], 'count')}",
+        f"Square feet per \\$1 million (1,000,000 / {price}), {type_name}, {VALUE_PERIOD}. "
+        f"All {len(ranking)} neighborhoods with at least {metrics.MIN_DEALS} priced deals.",
+    )
+    charts.show(charts.ranked_bar(
+        ranking, "neighborhood_name", "sq_ft_per_million", kind="count", top=len(ranking),
+        detail="median_price_per_sq_ft", detail_words="Median price per sq ft",
+    ))
+
+
+def gap_section(gap: pd.Series, borough: str, type_name: str, price: str) -> None:
+    """Question 11: the chosen neighborhood against its borough."""
+    pct = gap["gap_pct"]
+    hood = gap["neighborhood_name"]
+    if pd.isna(pct):
+        charts.headline(f"{hood} has too few priced deals to compare with {borough}")
+        return
+    side = "below" if pct < 0 else "above"
+    charts.headline(
+        f"{hood} is {charts.fmt(abs(pct) / 100, 'percent')} {side} the {borough} median",
+        f"Gap vs borough: {price}, {type_name}, {VALUE_PERIOD}; negative means cheaper "
+        f"than the borough. {hood}: {int(gap['priced_deals']):,} priced deals; "
+        f"{borough}: {int(gap['borough_deals']):,} deals.",
+    )
+    charts.kpi_row([
+        {"label": f"{hood} median $/sq ft", "value": gap["neighborhood_median"],
+         "kind": "money", "versus": f"on {int(gap['priced_deals']):,} priced deals"},
+        {"label": f"{borough} median $/sq ft", "value": gap["borough_median"],
+         "kind": "money", "versus": f"on {int(gap['borough_deals']):,} deals"},
+    ])
+
+
+def value_years_section(years: pd.DataFrame, hood: str, type_name: str, price: str) -> None:
+    """Question 12: the chosen neighborhood's price per square foot, year by year."""
+    if years.empty:
+        charts.nothing_to_show(f"{hood}, {type_name}")
+        return
+    first, last = years.iloc[0], years.iloc[-1]
+    direction = "down" if last["median_price_per_sq_ft"] < first["median_price_per_sq_ft"] else "up"
+    charts.headline(
+        f"{hood}: {charts.fmt(last['median_price_per_sq_ft'], 'money')} per sq ft in "
+        f"{int(last['year'])}, {direction} from "
+        f"{charts.fmt(first['median_price_per_sq_ft'], 'money')} in {int(first['year'])}",
+        f"{price.capitalize()}, {type_name}, 1 January to 30 September of each year.",
+    )
+    charts.show(charts.trend_line(years, "year", "median_price_per_sq_ft"))
+    table = pd.DataFrame({
+        "Year": years["year"].astype(int),
+        "Deals": years["deals"].astype(int),
+        "Median $/sq ft": years["median_price_per_sq_ft"],
+    })
+    st.dataframe(table.style.format({"Median $/sq ft": "${:,.0f}"}, na_rep="–"),
+                 hide_index=True, width="stretch",
+                 column_config={"Year": st.column_config.NumberColumn(format="%d")})
+
+
 def best_value() -> None:
     """Screen 4: where does the money go furthest? (questions 10-12)
 
-    Sidebar: Borough, Property type, Neighborhood. Tiles: best sq ft per $1
-    million, borough median $/sq ft, gap vs borough for the chosen
-    neighborhood. Ranked bars of sq ft per $1 million (neighborhoods with at
-    least 10 priced deals), the gap, and the chosen neighborhood's median price
-    per square foot by year with its deal counts. Ends with real_sale_note().
-    Figures from metrics.best_value_ranking, gap_vs_borough and
-    neighborhood_price_by_year (AC-6, AC-18, AC-19, AC-20).
+    One property type at a time: buildings are priced per floor square foot
+    and vacant land per lot square foot, so the two are never mixed here.
     """
-    raise NotImplementedError("Issue #21")
+    st.title("Best value")
+    boroughs = load_recovery()
+    borough = st.sidebar.selectbox("Borough", BOROUGH_ORDER, index=BOROUGH_ORDER.index("Brooklyn"))
+    choice = st.sidebar.selectbox("Property type", list(metrics.PROPERTY_TYPES))
+    category_ids = metrics.PROPERTY_TYPES[choice]
+    type_name, price = type_words(choice)
+    borough_id = int(boroughs.set_index("borough_name").loc[borough, "borough_id"])
+
+    ranking = load_value_ranking(borough_id, category_ids)
+    if ranking.empty:
+        st.sidebar.selectbox("Neighborhood", [], disabled=True)
+        charts.nothing_to_show(f"{borough}, {type_name}")
+        real_sale_note()
+        return
+    hood = st.sidebar.selectbox("Neighborhood", list(ranking["neighborhood_name"]))
+    hood_id = int(ranking.set_index("neighborhood_name").loc[hood, "neighborhood_id"])
+    gap = load_gap(hood_id, category_ids)
+
+    value_overview(borough, ranking, gap, price)
+    most_space_section(ranking, type_name, price)
+    gap_section(gap, borough, type_name, price)
+    value_years_section(load_neighborhood_years(hood_id, category_ids), hood, type_name, price)
+    real_sale_note()
 
 
 SCREENS = {

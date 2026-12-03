@@ -95,6 +95,9 @@ def ranked_bar(
     highlight: str | None = None,
     top: int = 10,
     smallest: bool = False,
+    detail: str | None = None,
+    detail_words: str = "",
+    detail_kind: str = "money",
 ) -> go.Figure:
     """Items ranked by size: horizontal bars, largest at the top.
 
@@ -102,6 +105,8 @@ def ranked_bar(
     the rest stay neutral. Each bar carries its value, so the chart needs no
     axis numbers or gridlines. smallest=True ranks falls instead: the most
     negative at the top, highlighted unless another item is named.
+    detail names a second column shown on hover after detail_words, such as
+    each neighborhood's price per square foot behind its bar.
     """
     data = df.nsmallest(top, value) if smallest else df.nlargest(top, value)
     focus = highlight if highlight is not None else data.iloc[0][label]
@@ -115,6 +120,13 @@ def ranked_bar(
         cliponaxis=False,
         hovertemplate=f"%{{y}}: %{{x:{d3}}}<extra></extra>",
     )
+    if detail is not None:
+        extra = _D3[_kind(detail_kind, data[detail].abs().max())]
+        fig.update_traces(
+            customdata=data[detail].to_numpy(),
+            hovertemplate=(f"%{{y}}: %{{x:{d3}}}<br>{detail_words} "
+                           f"%{{customdata:{extra}}}<extra></extra>"),
+        )
     fig.update_yaxes(categoryorder="total descending" if smallest else "total ascending",
                      title=None)
     fig.update_xaxes(visible=False, rangemode="tozero")
