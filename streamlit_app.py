@@ -31,8 +31,9 @@ def load_recovery(category_ids: tuple[int, ...] | None = None):
 
 
 @st.cache_data(ttl=600)
-def load_momentum():
-    return metrics.neighborhood_change(db.get_engine())
+def load_momentum(borough_id: int | None = None, category_ids: tuple[int, ...] | None = None):
+    return metrics.neighborhood_change(db.get_engine(), borough_id=borough_id,
+                                       category_ids=category_ids)
 
 
 def property_type_filter() -> str:
@@ -214,24 +215,31 @@ def market_recovery() -> None:
     real_sale_note()
 
 
-MOMENTUM_PERIOD = "2026 against 2025, 1 January to 30 September, all property types"
-MOMENTUM_MEASURES = (
-    "Price is the building median price per square foot (vacant land left out); "
-    "deals count all five types."
-)
+ALL_BOROUGHS = "All"
 NOT_ENOUGH = metrics.NOT_ENOUGH_DEALS.capitalize()
 NO_LABEL = "No label"
 ALL_DIRECTIONS = "All"
 
 
-def momentum_overview(hoods: pd.DataFrame) -> None:
+def momentum_words(borough: str, choice: str) -> tuple[str, str]:
+    """How the captions name the filters: (the period and scope, the measures)."""
+    which, price = type_words(choice)
+    types = "all property types" if choice == ALL_TYPES else which
+    where = "" if borough == ALL_BOROUGHS else f"{borough} only, "
+    return (f"2026 against 2025, 1 January to 30 September, {where}{types}",
+            f"Price is the {price}; deals count {which.removesuffix(' only')}.")
+
+
+def momentum_overview(hoods: pd.DataFrame, borough: str, period: str, measures: str) -> None:
     """The takeaway and tiles: how many neighborhoods are heating and cooling."""
     heating = int((hoods["label"] == metrics.HEATING).sum())
     cooling = int((hoods["label"] == metrics.COOLING).sum())
     qualifying = int(hoods["qualifies"].sum())
+    where = "" if borough == ALL_BOROUGHS else f"In {borough}, "
+    noun = "neighborhood is" if heating == 1 else "neighborhoods are"
     charts.takeaway(
-        f"{heating} neighborhoods are heating, {cooling} cooling",
-        f"{MOMENTUM_PERIOD}. {MOMENTUM_MEASURES} Heating: price and deals both up; "
+        f"{where}{heating} {noun} heating, {cooling} cooling",
+        f"{period}. {measures} Heating: price and deals both up; "
         f"cooling: both down. Counted over the {qualifying} of {len(hoods)} neighborhoods "
         f"with at least {metrics.MIN_DEALS} deals, and {metrics.MIN_DEALS} priced deals, "
         "in both years.",
@@ -259,14 +267,14 @@ def change_extremes(heating: pd.DataFrame, cooling: pd.DataFrame) -> str:
     return "; ".join(parts) or "No neighborhood is heating or cooling"
 
 
-def heating_cooling_section(hoods: pd.DataFrame) -> None:
+def heating_cooling_section(hoods: pd.DataFrame, period: str, measures: str) -> None:
     """Question 2: the top 10 heating and every cooling neighborhood, side by side."""
     bars = hoods.assign(change=hoods["price_change_pct"] / 100)  # a fraction for the % labels
     heating = bars[bars["label"] == metrics.HEATING]
     cooling = bars[bars["label"] == metrics.COOLING]
     charts.headline(
         change_extremes(heating, cooling),
-        f"Change in median price per square foot, {MOMENTUM_PERIOD}. {MOMENTUM_MEASURES} "
+        f"Change in median price per square foot, {period}. {measures} "
         "Neighborhoods with mixed signals or no label appear only in the table below.",
     )
     left, right = st.columns(2)
@@ -299,7 +307,9 @@ def direction_text(label: str | None, qualifies: bool) -> str:
     return NO_LABEL if qualifies else NOT_ENOUGH
 
 
-def neighborhood_table(hoods: pd.DataFrame) -> None:
+def neighborhood_table(
+    hoods: pd.DataFrame, borough_names: dict[int, str], period: str, measures: str
+) -> None:
     """Questions 1 and 3: every neighborhood, its two changes, and its label."""
     mixed = hoods[hoods["label"] == metrics.PRICE_UP_DEALS_DOWN]
     sentence = f"{len(mixed)} neighborhoods saw prices rise on falling deals"
@@ -309,14 +319,15 @@ def neighborhood_table(hoods: pd.DataFrame) -> None:
                      f"({signed_percent(lead['price_change_pct'])} price)")
     charts.headline(
         sentence,
-        f"Every neighborhood with a deal in either year, {MOMENTUM_PERIOD}. "
-        f"{MOMENTUM_MEASURES} Listed by price change, largest rise first. "
+        f"Every neighborhood with a deal in either year, {period}. "
+        f"{measures} Listed by price change, largest rise first. "
         f"\"{NOT_ENOUGH}\" where either year has fewer than {metrics.MIN_DEALS} deals, or "
         f"fewer than {metrics.MIN_DEALS} with a price per square foot.",
     )
     ordered = hoods.sort_values("price_change_pct", ascending=False, na_position="last")
     table = pd.DataFrame({
         "Neighborhood": ordered["neighborhood_name"],
+        "Borough": ordered["borough_id"].map(borough_names),
         "Price change": ordered["price_change_pct"].map(change_text),
         "Deal change": ordered["deals_change_pct"].map(change_text),
         "Direction": [direction_text(label, ok)
@@ -331,7 +342,7 @@ def neighborhood_table(hoods: pd.DataFrame) -> None:
     if choice != ALL_DIRECTIONS:
         table = table[table["Direction"] == choice]
     if table.empty:
-        charts.nothing_to_show(f"\"{choice}\"")
+        charts.nothing_to_show("these filters" if choice == ALL_DIRECTIONS else f"\"{choice}\"")
     else:
         st.dataframe(table, hide_index=True, width="stretch")
 
@@ -339,10 +350,18 @@ def neighborhood_table(hoods: pd.DataFrame) -> None:
 def neighborhood_momentum() -> None:
     """Screen 2: which neighborhoods are heating up or cooling off?"""
     st.title("Neighborhood momentum")
-    hoods = load_momentum()
-    momentum_overview(hoods)
-    heating_cooling_section(hoods)
-    neighborhood_table(hoods)
+    boroughs = load_recovery().set_index("borough_name")["borough_id"]
+    borough = st.sidebar.selectbox("Borough", [ALL_BOROUGHS, *BOROUGH_ORDER])
+    choice = property_type_filter()
+    hoods = load_momentum(
+        None if borough == ALL_BOROUGHS else int(boroughs[borough]),
+        None if choice == ALL_TYPES else metrics.PROPERTY_TYPES[choice],
+    )
+    period, measures = momentum_words(borough, choice)
+    momentum_overview(hoods, borough, period, measures)
+    heating_cooling_section(hoods, period, measures)
+    borough_names = {int(number): name for name, number in boroughs.items()}
+    neighborhood_table(hoods, borough_names, period, measures)
     real_sale_note()
 
 
