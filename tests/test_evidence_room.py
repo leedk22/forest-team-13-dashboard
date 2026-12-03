@@ -148,7 +148,7 @@ def test_shortlist_cards_match_independent_sql(engine):
     app = _open("Shortlist")
     tiles = {m.label: m.value for m in app.metric}
     assert tiles["Neighborhoods with enough deals"] == f"{len(ok):,}"
-    assert tiles["Heating"] == f"{len(heating):,}"
+    assert tiles["🔥 Heating"] == f"{len(heating):,}"
     values = [m.value for m in app.metric]
     for name in top.index:
         median = float(ok["median"][2026][name])

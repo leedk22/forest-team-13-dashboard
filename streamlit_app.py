@@ -310,8 +310,8 @@ def momentum_overview(
     )
     enough = f"of {qualifying} with enough deals"
     charts.kpi_row([
-        {"label": "Heating", "value": heating, "kind": "count", "versus": enough},
-        {"label": "Cooling", "value": cooling, "kind": "count", "versus": enough},
+        {"label": charts.flag("Heating"), "value": heating, "kind": "count", "versus": enough},
+        {"label": charts.flag("Cooling"), "value": cooling, "kind": "count", "versus": enough},
         {"label": "Neighborhoods with enough deals", "value": qualifying, "kind": "count",
          "versus": f"of {len(hoods)} with a deal"},
     ])
@@ -345,15 +345,16 @@ def heating_cooling_section(hoods: pd.DataFrame, period: str, measures: str, uni
     )
     left, right = st.columns(2)
     with left:
-        st.markdown(f"**Heating: the top {min(10, len(heating))} of {len(heating)}**"
-                    if judged else "**Heating**")
+        st.markdown(f"**{charts.FIRE} Heating: the top {min(10, len(heating))} of {len(heating)}**"
+                    if judged else f"**{charts.FIRE} Heating**")
         if len(heating):
             charts.show(charts.ranked_bar(heating, "neighborhood_name", "change",
                                           kind="percent"))
         else:
             charts.nothing_to_show("heating neighborhoods")
     with right:
-        st.markdown(f"**Cooling: all {len(cooling)}**" if judged else "**Cooling**")
+        st.markdown(f"**{charts.ICE} Cooling: all {len(cooling)}**" if judged
+                    else f"**{charts.ICE} Cooling**")
         if len(cooling):
             charts.show(charts.ranked_bar(cooling, "neighborhood_name", "change",
                                           kind="percent", top=len(cooling), smallest=True))
@@ -375,7 +376,7 @@ def direction_text(label: str | None, qualifies: bool) -> str:
     """The Direction cell: the label; "No label" when price or deals are flat;
     "Not enough deals" when there are too few to judge."""
     if label is not None and not pd.isna(label):
-        return label.capitalize()
+        return charts.flag(label.capitalize())
     return NO_LABEL if qualifies else NOT_ENOUGH
 
 
@@ -396,7 +397,7 @@ def neighborhood_table(
     labels = [metrics.HEATING, metrics.COOLING, metrics.DEALS_UP_PRICE_DOWN,
               metrics.PRICE_UP_DEALS_DOWN]
     choice = st.selectbox(
-        "Direction", [ALL_DIRECTIONS, *(l.capitalize() for l in labels), NO_LABEL, NOT_ENOUGH]
+        "Direction", [ALL_DIRECTIONS, *(charts.flag(l.capitalize()) for l in labels), NO_LABEL, NOT_ENOUGH]
     )
     shown = "all directions" if choice == ALL_DIRECTIONS else f"\"{choice}\""
     caption = (
@@ -514,8 +515,8 @@ def mix_overview(types: pd.DataFrame, shares: pd.DataFrame, period: str, borough
     # The share tile follows the pie, which always covers every borough.
     everywhere = "" if borough == ALL_BOROUGHS else "; all boroughs"
     charts.kpi_row([
-        {"label": "Types gaining steam", "value": heating, "kind": "count", "versus": of_types},
-        {"label": "Types losing steam", "value": cooling, "kind": "count", "versus": of_types},
+        {"label": f"{charts.FIRE} Types gaining steam", "value": heating, "kind": "count", "versus": of_types},
+        {"label": f"{charts.ICE} Types losing steam", "value": cooling, "kind": "count", "versus": of_types},
         {"label": "Largest share", "value": largest["share_pct"] / 100, "kind": "percent",
          "versus": (f"{largest['property_type']}; {largest['compare_share_pct']:.1f}% "
                     f"in {SHARE_BEFORE}{everywhere}")},
@@ -549,7 +550,7 @@ def price_change_section(types: pd.DataFrame, period: str) -> None:
             caption += f" Not on the bars, not enough deals: {name_list(missing)}."
         charts.headline(sentence, caption)
         bars = judged.assign(change=judged["price_change_pct"] / 100,  # a fraction for the % labels
-                             direction=judged["label"].fillna(NO_LABEL.lower()))
+                             direction=judged["label"].map(charts.flag).fillna(NO_LABEL.lower()))
         charts.show(charts.ranked_bar(bars, "property_type", "change", kind="percent",
                                       note="direction", highlight=focus_type(types)))
 
@@ -997,9 +998,9 @@ def shortlist() -> None:
     charts.kpi_row([
         {"label": "Neighborhoods with enough deals", "value": len(ok), "kind": "count",
          "versus": f"for {kind}"},
-        {"label": "Heating", "value": len(heating), "kind": "count",
+        {"label": charts.flag("Heating"), "value": len(heating), "kind": "count",
          "versus": f"of {len(ok)} with enough deals"},
-        {"label": "Cooling", "value": int((ok["label"] == metrics.COOLING).sum()),
+        {"label": charts.flag("Cooling"), "value": int((ok["label"] == metrics.COOLING).sum()),
          "kind": "count", "versus": f"of {len(ok)} with enough deals"},
     ])
     charts.headline("Your candidates, side by side",
@@ -1021,7 +1022,7 @@ def candidate_cards(ok: pd.DataFrame, picked: list[str], choice: str, area: str)
             "1 January to 30 September 2026 against 2025", ""]
     for column, name in zip(st.columns(len(picked)), picked):
         row = ok.loc[name]
-        verdict = (row["label"] or NO_LABEL).capitalize()
+        verdict = charts.flag((row["label"] or NO_LABEL).capitalize())
         price, deals = row["price_change_pct"], row["deals_change_pct"]
         with column.container(border=True):
             st.markdown(f"#### {name}")

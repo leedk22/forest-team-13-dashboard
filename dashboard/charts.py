@@ -23,10 +23,10 @@ import streamlit as st
 # Red is kept for a loss or a miss. The accent matches primaryColor in
 # .streamlit/config.toml.
 ACCENT = "#1D4E9E"  # blue
-NEUTRAL = "#B4BAC1"
+NEUTRAL = "#9DA7B8"
 NEGATIVE = "#B23B3B"
 TEXT = "#0F1F3D"  # navy
-PAPER = "#FFFFFF"
+PAPER = "#E6ECF5"  # soft blue-gray
 # The case-file stamps above each screen title. Never used on a chart.
 STAMP = "#C8102E"  # flag red
 
@@ -50,6 +50,19 @@ def _mixed_money(values, kind: str) -> bool:
     return kind == "money" and values.abs().min() < 10 <= values.abs().max()
 
 
+# Fire for heating, ice for cooling, always beside the word, never in place of it.
+FIRE, ICE = "🔥", "🧊"
+
+
+def flag(text):
+    """A Direction label with its emoji: "Heating" gets fire, "Cooling" gets ice.
+    Any other label, or none, comes back unchanged."""
+    if not isinstance(text, str):
+        return text
+    mark = {"heating": FIRE, "cooling": ICE}.get(text.lower())
+    return f"{mark} {text}" if mark else text
+
+
 def stamp(text: str) -> None:
     """The case-file label above a screen's title, such as "Exhibit A"."""
     st.html(
@@ -62,7 +75,7 @@ def stamp(text: str) -> None:
 def document(text: str) -> None:
     """A document shown word for word, on a sheet of the case file."""
     st.html(
-        f"<div style='background:#F7F9FD;border:1px solid {NEUTRAL};border-top:8px solid "
+        f"<div style='background:#F2F5FA;border:1px solid {NEUTRAL};border-top:8px solid "
         f"{ACCENT};padding:28px 36px;font-family:Georgia,serif;color:{TEXT};line-height:1.6;"
         f"white-space:pre-wrap'>{html.escape(text, quote=False)}</div>"
     )
@@ -210,7 +223,7 @@ def trend_line(df: pd.DataFrame, date: str, value: str, kind: str = "money") -> 
     fig.update_xaxes(title=None, showgrid=False)
     if pd.api.types.is_integer_dtype(data[date]):
         fig.update_xaxes(dtick=1, tickformat="d")
-    fig.update_yaxes(title=None, tickformat=d3, gridcolor="#ECEEF1")
+    fig.update_yaxes(title=None, tickformat=d3, gridcolor="#CBD4E3")
     return _house(fig, height=320)
 
 
@@ -247,7 +260,7 @@ def share_pie(
             f"{n} ({points(c)})"
             for n, c in zip(data[label], data[change])
         ]
-    greys = ["#8E959C", "#B4BAC1", "#CDD1D6", "#E1E4E8", "#EEF0F2"]
+    greys = ["#7C8798", "#9DA7B8", "#B7C0CF", "#CBD3E0", "#D8DFEA"]
     colors = [ACCENT] + [greys[min(i, len(greys) - 1)] for i in range(len(data) - 1)]
     if highlight is not None:
         colors = [ACCENT if n == highlight else NEUTRAL for n in data[label]]

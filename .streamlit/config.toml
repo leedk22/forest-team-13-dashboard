@@ -4,8 +4,8 @@
 [theme]
 base = "light"
 primaryColor = "#C8102E"
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#EEF2FA"
+backgroundColor = "#E6ECF5"
+secondaryBackgroundColor = "#D6DFEE"
 textColor = "#0F1F3D"
 font = "sans serif"
 headingFont = "serif"

@@ -111,7 +111,7 @@ def test_ac4_mix_filter(open_mix, engine):
             if name in thin:
                 assert _empty(row["Direction"]), (where, row["Direction"])
             else:
-                assert str(row["Direction"]).strip().lower() == _label(exp["label"]), where
+                assert str(row["Direction"]).strip().lstrip("🔥🧊 ").lower() == _label(exp["label"]), where
         (element,) = [d for d in app.dataframe if "Direction" in d.value.columns]
         assert element.proto.placeholder == NOT_ENOUGH.capitalize(), borough
 

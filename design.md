@@ -250,10 +250,14 @@ the chart with the team before building it, and add a row here.
 - A category keeps the same color on every chart.
 - Color never carries a meaning alone: the headline or a label says it too.
 - The look is a blue-and-red case file: blue (#1D4E9E) is the chart accent,
-  cool gray (#B4BAC1) the neutral, navy (#0F1F3D) the text and sidebar, white
-  the background, serif headings. Flag red (#C8102E) is for the controls, the
+  cool gray (#9DA7B8) the neutral, navy (#0F1F3D) the text and sidebar, soft
+  blue-gray (#E6ECF5) the background, serif headings. Flag red (#C8102E) is for the controls, the
   case-file stamps and the line under the skyline. On charts and number tiles,
   red still means only a loss or a miss (#B23B3B).
+- Heating carries a fire emoji and cooling an ice cube (`charts.flag`), on
+  tiles, chart headings, bar labels, tables, the Direction filter and the
+  shortlist; "gaining steam" and "losing steam" tiles too. The word always
+  stays beside the emoji.
 - The skyline header (`dashboard/skyline.py`, drawn by the team) is the one
   decoration. Charts stay plain: no 3-D, no background images, gridlines only
   where reading a value needs them.
