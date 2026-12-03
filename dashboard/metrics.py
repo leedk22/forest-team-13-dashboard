@@ -408,9 +408,9 @@ def property_type_change(
     One row per property type, in the order of PROPERTY_TYPES (five rows).
     Columns: property_type, deals_2025, deals_2026, priced_2025, priced_2026,
     median_2025, median_2026, qualifies (at least 10 deals and 10 priced deals
-    in both periods), deals_change_pct and price_change_pct (percent; empty
-    when the type does not qualify), and label (one of the four Direction
-    labels, or None).
+    in both periods), deals_change_pct (percent; empty unless there are at
+    least 10 deals in both periods), price_change_pct (percent; empty unless
+    the type qualifies), and label (one of the four Direction labels, or None).
     """
     per_year = read_sql(
         engine,
@@ -439,9 +439,12 @@ def property_type_change(
     result["qualifies"] = (
         result[["deals_2025", "deals_2026", "priced_2025", "priced_2026"]].min(axis=1) >= MIN_DEALS
     )
+    # AC-4: a deal change needs 10 deals in each year; only the price change
+    # (and so the label) also needs 10 priced deals in each year.
+    enough_deals = result[["deals_2025", "deals_2026"]].min(axis=1) >= MIN_DEALS
     result["deals_change_pct"] = (
         (result["deals_2026"] - result["deals_2025"]) / result["deals_2025"] * 100
-    ).where(result["qualifies"])
+    ).where(enough_deals)
     result["price_change_pct"] = (
         (result["median_2026"] - result["median_2025"]) / result["median_2025"] * 100
     ).where(result["qualifies"])
