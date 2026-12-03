@@ -317,6 +317,13 @@ Sturgill, under #44)
   has a "Priced deals" column beside "Deals" (Crown Heights walk-ups 2026: 38
   deals, 37 priced).
 
+**Every screen: database failure** (approved by the Spec Lead, Bennett
+Sturgill, under #27)
+
+- **AC-23** (questions 1-12): If the database can't be reached or a query
+  times out, the screen shows a short "Couldn't load the data, please try
+  again" note instead of an error.
+
 ## Out of scope
 
 The dashboard deliberately does not:
