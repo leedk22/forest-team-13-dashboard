@@ -165,18 +165,23 @@ def test_ac11_momentum_screen(screen, independent):
     assert str(row["Price change"]) == "+64.2%"
     assert str(row["Deal change"]) == "+70.0%"
 
-    for key, expected in independent.iterrows():
-        row = table.loc[key]
+    # A name can repeat across boroughs (Sunnyside, Queens and Staten Island),
+    # so each name is looked up as a list of rows. Changed during #19 with
+    # Gibson Kete's approval.
+    def matches(row, expected) -> bool:
         if expected["qualifies"]:
-            for column, value in (("Price change", expected["price_change_pct"]),
-                                  ("Deal change", expected["deals_change_pct"])):
-                assert str(row[column]).endswith("%"), (key, column)
-                assert _number(row[column]) == round(value, 1), (key, column)
-        else:
-            # AC-4: fewer than 10 deals reads "not enough deals", no label.
-            for column in ("Price change", "Deal change"):
-                assert str(row[column]).lower() == NOT_ENOUGH, (key, column)
-            assert _direction(row["Direction"]) is None, key
+            return all(
+                str(row[column]).endswith("%") and _number(row[column]) == round(value, 1)
+                for column, value in (("Price change", expected["price_change_pct"]),
+                                      ("Deal change", expected["deals_change_pct"]))
+            )
+        # AC-4: fewer than 10 deals reads "not enough deals", no label.
+        return (all(str(row[c]).lower() == NOT_ENOUGH for c in ("Price change", "Deal change"))
+                and _direction(row["Direction"]) is None)
+
+    for key, expected in independent.iterrows():
+        rows = table.loc[[key]]
+        assert any(matches(row, expected) for _, row in rows.iterrows()), key
 
 
 def test_ac12_momentum_screen(screen, independent):
