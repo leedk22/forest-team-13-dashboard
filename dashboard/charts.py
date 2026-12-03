@@ -46,7 +46,7 @@ def headline(takeaway: str, note: str = "") -> None:
     takeaway: the answer, with its number ("The South earns 35% of sales").
     note: the metric, its period, and its filters, from the spec.
     """
-    st.subheader(takeaway)
+    st.subheader(takeaway.replace("$", "\\$"))
     if note:
         st.caption(note)
 
@@ -116,6 +116,8 @@ def trend_line(df: pd.DataFrame, date: str, value: str, kind: str = "money") -> 
         showarrow=False, xanchor="left", xshift=8, font={"color": ACCENT, "size": 14},
     )
     fig.update_xaxes(title=None, showgrid=False)
+    if pd.api.types.is_integer_dtype(data[date]):
+        fig.update_xaxes(dtick=1, tickformat="d")
     fig.update_yaxes(title=None, tickformat=d3, gridcolor="#ECEEF1")
     return _house(fig, height=320)
 

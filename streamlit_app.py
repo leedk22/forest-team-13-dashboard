@@ -1,31 +1,160 @@
 """The dashboard's screens. Run it with:  streamlit run streamlit_app.py
 
-This page is the template's starting point. It proves the app reads your
-team's database, and it is what the roadmap's hello-world deploy puts
-online. Replace it with the screens your spec describes and design.md draws;
-keep every query in dashboard/metrics.py and draw every chart with
-dashboard/charts.py.
+Every query lives in dashboard/metrics.py and every chart is drawn with
+dashboard/charts.py, as design.md draws it.
 
 Rule for a public app on a shared login: no box where a viewer can type SQL.
 Filters (dropdowns, sliders, dates) pass values to the queries as parameters.
 """
 
+import pandas as pd
 import streamlit as st
 
-from dashboard import db, metrics
+from dashboard import charts, db, metrics
 
-st.set_page_config(page_title="Dashboard", layout="wide")
+st.set_page_config(page_title="NYC acquisitions", layout="wide")
+
+BOROUGH_ORDER = ["Manhattan", "Brooklyn", "Queens", "Bronx", "Staten Island"]
 
 
-# Cached for ten minutes: every viewer shares one answer instead of each
-# sending the same query to the server.
+# Cached for ten minutes: every viewer shares one answer.
 @st.cache_data(ttl=600)
-def load_about():
-    return metrics.about(db.get_engine())
+def load_years():
+    return metrics.price_per_sq_ft_by_year(db.get_engine())
 
 
-st.title("Dashboard")
+@st.cache_data(ttl=600)
+def load_recovery():
+    return metrics.borough_recovery(db.get_engine())
 
-about = load_about()
-st.success(f"Connected to **{about.loc[0, 'display_name']}**: {about.loc[0, 'description']}")
-st.info("Your database is connected. Build the screens spec.md describes and design.md draws.")
+
+def change(now: float, then: float) -> float:
+    """Change as a fraction: 0.163 means up 16.3%."""
+    return (now - then) / then
+
+
+def up_or_down(fraction: float) -> str:
+    return f"{'up' if fraction >= 0 else 'down'} {abs(fraction):.1%}"
+
+
+def signed_percent(value: float) -> str:
+    """A change as the table writes it: "+16.3%", or why there is none."""
+    return metrics.NOT_ENOUGH_DEALS if pd.isna(value) else f"{value:+.1f}%"
+
+
+def name_list(names: list[str]) -> str:
+    """Names as a phrase: "Queens", "Manhattan and Queens", "A, B and C"."""
+    if len(names) < 2:
+        return "".join(names)
+    return f"{', '.join(names[:-1])} and {names[-1]}"
+
+
+def recovery_takeaway(boroughs: pd.DataFrame) -> str:
+    """Question 6 in a sentence: how many boroughs landed on each verdict."""
+    parts = []
+    for verdict, phrase in [
+        ("recovered", "recovered"), ("partly", "partly recovered"),
+        ("not recovered", "not recovered"),
+        (metrics.NOT_ENOUGH_DEALS, "without enough deals to judge"),
+    ]:
+        names = list(boroughs.loc[boroughs["verdict"] == verdict, "borough_name"])
+        if names:
+            verb = "is" if len(names) == 1 else "are"
+            parts.append(f"{name_list(names)} {verb} {phrase}")
+    return "; ".join(parts)
+
+
+def borough_table(boroughs: pd.DataFrame) -> None:
+    """Question 5: each borough's 2026 beside its 2023, with the verdict."""
+    table = pd.DataFrame({
+        "Borough": boroughs["borough_name"],
+        "Deals 2023": boroughs["deals_2023"],
+        "Deals 2026": boroughs["deals_2026"],
+        "Deal change": boroughs["deals_change_pct"].map(signed_percent),
+        "$/sq ft 2023": boroughs["median_2023"].round(),
+        "$/sq ft 2026": boroughs["median_2026"].round(),
+        "Price change": boroughs["price_change_pct"].map(signed_percent),
+        "Verdict": boroughs["verdict"].str.capitalize(),
+    })
+    counts = st.column_config.NumberColumn(format="localized")
+    money = st.column_config.NumberColumn(format="$%.0f")
+    st.dataframe(
+        table, hide_index=True, width="stretch",
+        column_config={
+            "Deals 2023": counts, "Deals 2026": counts,
+            "$/sq ft 2023": money, "$/sq ft 2026": money,
+        },
+    )
+
+
+def real_sale_note() -> None:
+    """The note every screen ends with (AC-6)."""
+    st.divider()
+    st.markdown("**How we count a real sale**")
+    st.caption(
+        "A price of at least \\$10,000, whole buildings and land only, and one deal "
+        "counted once. The sales data cannot show rents or returns."
+    )
+
+
+def market_recovery() -> None:
+    """Screen 1: has the market bounced back since 2023?"""
+    st.title("Market recovery")
+    boroughs = load_recovery().set_index("borough_name").loc[BOROUGH_ORDER].reset_index()
+    years = load_years()
+    by_year = years.set_index("year")
+    then, now = by_year.loc[2023], by_year.loc[2026]
+    deals_change = change(now["deals"], then["deals"])
+    price_change = change(now["median_price_per_sq_ft"], then["median_price_per_sq_ft"])
+
+    st.markdown(
+        f"**Against 2023, 2026 deals are {up_or_down(deals_change)} and the building "
+        f"median price per square foot is {up_or_down(price_change)}.**"
+    )
+    charts.kpi_row([
+        {"label": "2026 deals", "value": now["deals"], "kind": "count",
+         "delta": now["deals"] - then["deals"], "versus": "vs 2023"},
+        {"label": "Deals vs 2023", "value": deals_change, "kind": "percent"},
+        {"label": "2026 median price per sq ft", "value": now["median_price_per_sq_ft"],
+         "kind": "money",
+         "delta": now["median_price_per_sq_ft"] - then["median_price_per_sq_ft"],
+         "versus": "vs 2023"},
+        {"label": "Price per sq ft vs 2023", "value": price_change, "kind": "percent"},
+    ])
+
+    charts.headline(
+        recovery_takeaway(boroughs),
+        "Recovered: 2026 deals and median price per square foot both at or above 2023. "
+        "Partly: one of the two. Not recovered: neither. 1 January to 30 September.",
+    )
+    charts.verdict_row(
+        [(b.borough_name, b.verdict.capitalize()) for b in boroughs.itertuples()]
+    )
+
+    period = "1 January to 30 September of each year"
+    charts.headline(
+        f"Deals went from {then['deals']:,.0f} in 2023 to {now['deals']:,.0f} in 2026",
+        f"Deal count, all five property types, {period}.",
+    )
+    charts.show(charts.trend_line(years, "year", "deals", kind="count"))
+    charts.headline(
+        f"Median price per square foot went from {charts.fmt(then['median_price_per_sq_ft'], 'money')} "
+        f"to {charts.fmt(now['median_price_per_sq_ft'], 'money')}",
+        f"Building median price per square foot (vacant land left out), {period}.",
+    )
+    charts.show(charts.trend_line(years, "year", "median_price_per_sq_ft", kind="money"))
+
+    more_deals = int((boroughs["deals_2026"] >= boroughs["deals_2023"]).sum())
+    higher_price = int((boroughs["median_2026"] >= boroughs["median_2023"]).sum())
+    charts.headline(
+        f"{more_deals} of 5 boroughs have at least as many deals as in 2023; "
+        f"{higher_price} of 5 are at or above their 2023 price",
+        "Each borough, 2026 against 2023, 1 January to 30 September. Deals count all "
+        "five property types; price is the building median price per square foot.",
+    )
+    borough_table(boroughs)
+
+    real_sale_note()
+
+
+market_recovery()
