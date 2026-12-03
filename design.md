@@ -249,10 +249,11 @@ the chart with the team before building it, and add a row here.
   everything else; red only for a loss or a miss.
 - A category keeps the same color on every chart.
 - Color never carries a meaning alone: the headline or a label says it too.
-- The look is a case file: deep ink (#14213D) is the accent, warm gray
-  (#B9B2A3) the neutral, paper (#F7F3EA) the background, serif headings.
-  Dark stamp red (#8C2F26) is only for the case-file stamps above screen
-  titles and the line under the skyline, never for data.
+- The look is a blue-and-red case file: blue (#1D4E9E) is the chart accent,
+  cool gray (#B4BAC1) the neutral, navy (#0F1F3D) the text and sidebar, white
+  the background, serif headings. Flag red (#C8102E) is for the controls, the
+  case-file stamps and the line under the skyline. On charts and number tiles,
+  red still means only a loss or a miss (#B23B3B).
 - The skyline header (`dashboard/skyline.py`, drawn by the team) is the one
   decoration. Charts stay plain: no 3-D, no background images, gridlines only
   where reading a value needs them.

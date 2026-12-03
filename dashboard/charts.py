@@ -22,13 +22,13 @@ import streamlit as st
 # The accent marks what the headline is about; everything else is neutral.
 # Red is kept for a loss or a miss. The accent matches primaryColor in
 # .streamlit/config.toml.
-ACCENT = "#14213D"  # deep ink
-NEUTRAL = "#B9B2A3"
+ACCENT = "#1D4E9E"  # blue
+NEUTRAL = "#B4BAC1"
 NEGATIVE = "#B23B3B"
-TEXT = "#14213D"
-PAPER = "#F7F3EA"
+TEXT = "#0F1F3D"  # navy
+PAPER = "#FFFFFF"
 # The case-file stamps above each screen title. Never used on a chart.
-STAMP = "#8C2F26"
+STAMP = "#C8102E"  # flag red
 
 # d3 formats for chart labels, Python formats for headline numbers. Money
 # under $10 keeps its cents: a $5.65 average order must not read as $6.
@@ -62,7 +62,7 @@ def stamp(text: str) -> None:
 def document(text: str) -> None:
     """A document shown word for word, on a sheet of the case file."""
     st.html(
-        f"<div style='background:#FFFDF8;border:1px solid {NEUTRAL};border-top:8px solid "
+        f"<div style='background:#F7F9FD;border:1px solid {NEUTRAL};border-top:8px solid "
         f"{ACCENT};padding:28px 36px;font-family:Georgia,serif;color:{TEXT};line-height:1.6;"
         f"white-space:pre-wrap'>{html.escape(text, quote=False)}</div>"
     )
@@ -210,7 +210,7 @@ def trend_line(df: pd.DataFrame, date: str, value: str, kind: str = "money") -> 
     fig.update_xaxes(title=None, showgrid=False)
     if pd.api.types.is_integer_dtype(data[date]):
         fig.update_xaxes(dtick=1, tickformat="d")
-    fig.update_yaxes(title=None, tickformat=d3, gridcolor="#E3DCCB")
+    fig.update_yaxes(title=None, tickformat=d3, gridcolor="#ECEEF1")
     return _house(fig, height=320)
 
 
@@ -247,7 +247,7 @@ def share_pie(
             f"{n} ({points(c)})"
             for n, c in zip(data[label], data[change])
         ]
-    greys = ["#8F887A", "#B9B2A3", "#D0CABC", "#E0DBCF", "#ECE8DE"]
+    greys = ["#8E959C", "#B4BAC1", "#CDD1D6", "#E1E4E8", "#EEF0F2"]
     colors = [ACCENT] + [greys[min(i, len(greys) - 1)] for i in range(len(data) - 1)]
     if highlight is not None:
         colors = [ACCENT if n == highlight else NEUTRAL for n in data[label]]
