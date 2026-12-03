@@ -46,7 +46,14 @@ def headline(takeaway: str, note: str = "") -> None:
     takeaway: the answer, with its number ("The South earns 35% of sales").
     note: the metric, its period, and its filters, from the spec.
     """
-    st.subheader(takeaway)
+    st.subheader(takeaway.replace("$", "\\$"))
+    if note:
+        st.caption(note)
+
+
+def takeaway(text: str, note: str = "") -> None:
+    """The one sentence a screen opens with, then what it measures."""
+    st.markdown("### " + text.replace("$", "\\$"))
     if note:
         st.caption(note)
 
@@ -67,7 +74,12 @@ def kpi_row(tiles: list[dict]) -> None:
             delta = sign + _PY[precision].format(abs(float(tile["delta"])))
             if tile.get("versus"):
                 delta += f" {tile['versus']}"
-        column.metric(tile["label"], fmt(tile["value"], tile["kind"]), delta)
+        # Red only for a loss; a gain or no change stays neutral gray.
+        loss = delta is not None and delta.startswith("-")
+        column.metric(
+            tile["label"], fmt(tile["value"], tile["kind"]), delta,
+            delta_color="normal" if loss else "off",
+        )
 
 
 def ranked_bar(
@@ -116,6 +128,8 @@ def trend_line(df: pd.DataFrame, date: str, value: str, kind: str = "money") -> 
         showarrow=False, xanchor="left", xshift=8, font={"color": ACCENT, "size": 14},
     )
     fig.update_xaxes(title=None, showgrid=False)
+    if pd.api.types.is_integer_dtype(data[date]):
+        fig.update_xaxes(dtick=1, tickformat="d")
     fig.update_yaxes(title=None, tickformat=d3, gridcolor="#ECEEF1")
     return _house(fig, height=320)
 
