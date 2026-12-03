@@ -19,6 +19,7 @@ import math
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import pytest
 from streamlit.testing.v1 import AppTest
 
@@ -89,6 +90,20 @@ def _direction(cell):
 def _label(value):
     """A missing label in the independent table reads as None."""
     return None if value is None or (isinstance(value, float) and math.isnan(value)) else value
+
+
+def _table_element(app):
+    """The neighborhood table as Streamlit sends it to the browser."""
+    for element in app.dataframe:
+        if "Neighborhood" in element.value.columns and "Direction" in element.value.columns:
+            return element
+    pytest.fail("No neighborhood table (Neighborhood ... Direction) on the screen")
+
+
+def _blanks_read_not_enough(app) -> None:
+    """An empty change cell is shown to the viewer as "Not enough deals"."""
+    shown = _table_element(app).proto.placeholder
+    assert shown == NOT_ENOUGH.capitalize(), f"Empty cells read {shown!r}"
 
 
 def _table(app):
@@ -163,8 +178,10 @@ def test_ac11_momentum_screen(screen, independent):
     table = _table(screen)
     assert sorted(table.index) == sorted(independent.index)
     row = table.loc["UPPER WEST SIDE (59-79)"]
-    assert str(row["Price change"]) == "+64.2%"
-    assert str(row["Deal change"]) == "+70.0%"
+    # The change cells hold numbers so they sort as numbers. Changed during
+    # #42 with Darcelle Lee's approval.
+    assert row["Price change"] == 64.2
+    assert row["Deal change"] == 70.0
 
     # A name can repeat across boroughs (Sunnyside, Queens and Staten Island),
     # so each name is looked up as a list of rows. Changed during #19 with
@@ -172,17 +189,38 @@ def test_ac11_momentum_screen(screen, independent):
     def matches(row, expected) -> bool:
         if expected["qualifies"]:
             return all(
-                str(row[column]).endswith("%") and _number(row[column]) == round(value, 1)
+                row[column] == round(value, 1)
                 for column, value in (("Price change", expected["price_change_pct"]),
                                       ("Deal change", expected["deals_change_pct"]))
             )
         # AC-4: fewer than 10 deals reads "not enough deals", no label.
-        return (all(str(row[c]).lower() == NOT_ENOUGH for c in ("Price change", "Deal change"))
+        return (all(pd.isna(row[c]) for c in ("Price change", "Deal change"))
                 and _direction(row["Direction"]) is None)
 
     for key, expected in independent.iterrows():
         rows = table.loc[[key]]
         assert any(matches(row, expected) for _, row in rows.iterrows()), key
+    _blanks_read_not_enough(screen)
+
+
+def test_ac11_momentum_table_sorts_as_numbers(screen, independent):
+    """AC-11, #42: sorting by Price change or Deal change puts the largest
+    change first (+64.2% above +9%), because the cells hold numbers; they
+    still read with a sign and a percent mark."""
+    _on_screen(screen)
+    table = _table(screen)
+    columns = json.loads(_table_element(screen).proto.columns or "{}")
+    for column, source in (("Price change", "price_change_pct"),
+                           ("Deal change", "deals_change_pct")):
+        assert pd.api.types.is_numeric_dtype(table[column]), f"{column} is stored as text"
+        shown = table[column].dropna().sort_values(ascending=False)
+        expected = independent.loc[independent["qualifies"].astype(bool), source]
+        assert list(shown) == sorted((round(float(v), 1) for v in expected), reverse=True)
+        assert columns[column]["type_config"]["format"] == "%+.1f%%", column
+    qualifying = independent[independent["qualifies"].astype(bool)]
+    top = table["Price change"].astype(float).idxmax()
+    assert top == qualifying["price_change_pct"].astype(float).idxmax()
+    _blanks_read_not_enough(screen)
 
 
 def test_ac12_momentum_screen(screen, independent):
@@ -232,14 +270,14 @@ def test_ac13_momentum_screen(screen):
     _on_screen(screen)
     table = _table(screen)
     rows = table[table["Direction"].map(_direction) == metrics.PRICE_UP_DEALS_DOWN]
-    got = {key: (str(r["Price change"]), str(r["Deal change"])) for key, r in rows.iterrows()}
+    got = {key: (r["Price change"], r["Deal change"]) for key, r in rows.iterrows()}
     assert got == {
-        "RIDGEWOOD": ("+32.2%", "-7.5%"),
-        "ASTORIA": ("+21.0%", "-22.2%"),
-        "GREENPOINT": ("+20.9%", "-26.3%"),
-        "SUNSET PARK": ("+12.5%", "-16.1%"),
-        "BEDFORD STUYVESANT": ("+4.2%", "-14.3%"),
-        "MOTT HAVEN/PORT MORRIS": ("+4.2%", "-23.5%"),
+        "RIDGEWOOD": (32.2, -7.5),
+        "ASTORIA": (21.0, -22.2),
+        "GREENPOINT": (20.9, -26.3),
+        "SUNSET PARK": (12.5, -16.1),
+        "BEDFORD STUYVESANT": (4.2, -14.3),
+        "MOTT HAVEN/PORT MORRIS": (4.2, -23.5),
     }
 
 
@@ -253,7 +291,7 @@ def test_ac14_momentum_screen(screen, independent):
 
     row = _table(screen).loc["MIDTOWN WEST"]
     assert _number(row["Deal change"]) == 0
-    assert str(row["Price change"]).lower() != NOT_ENOUGH
+    assert pd.notna(row["Price change"])
     assert _direction(row["Direction"]) is None
 
     assert all("MIDTOWN WEST" not in chart for chart in _bar_charts(screen))
