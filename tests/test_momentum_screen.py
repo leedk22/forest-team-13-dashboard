@@ -96,7 +96,8 @@ def _table(app):
     for element in app.dataframe:
         table = element.value
         if "Neighborhood" in table.columns and "Direction" in table.columns:
-            assert list(table.columns) == TABLE_COLUMNS
+            # #23 adds a Borough column beside the neighborhood name.
+            assert [c for c in table.columns if c != "Borough"] == TABLE_COLUMNS
             table = table.copy()
             table.index = table["Neighborhood"].str.upper()
             return table
