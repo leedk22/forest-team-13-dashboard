@@ -414,15 +414,30 @@ def load_type_change():
 
 
 @st.cache_data(ttl=600)
-def load_type_shares(year: int):
-    return metrics.property_type_shares(db.get_engine(), year)
+def load_type_shares(year: int, compare_year: int):
+    return metrics.property_type_shares(db.get_engine(), year, compare_year)
 
 
 SHARE_YEAR = 2026
+SHARE_BEFORE = 2025
 TYPE_PERIOD = "2026 against 2025, 1 January to 30 September, all boroughs"
 TYPE_PRICE = ("Price is each type's median price per square foot (vacant land per lot "
               "square foot); deals count that type only.")
 NUMBER_WORDS = ["None", "One", "Two", "Three", "Four", "Five"]
+
+
+def is_are(type_name: str) -> str:
+    """"Vacant land is", but "Walk-ups are"."""
+    return "is" if type_name == "Vacant land" else "are"
+
+
+def focus_type(types: pd.DataFrame) -> str | None:
+    """The type with the highest price change: accented on both charts, so a
+    color means the same type across the screen. None if no type can be judged."""
+    judged = types[types["price_change_pct"].notna()]
+    if judged.empty:
+        return None
+    return judged.loc[judged["price_change_pct"].idxmax(), "property_type"]
 
 
 def largest_share(shares: pd.DataFrame) -> pd.Series:
@@ -435,9 +450,12 @@ def mix_overview(types: pd.DataFrame, shares: pd.DataFrame) -> None:
     heating = int((types["label"] == metrics.HEATING).sum())
     cooling = int((types["label"] == metrics.COOLING).sum())
     verb = "is" if heating <= 1 else "are"
+    answer = (f"{NUMBER_WORDS[heating]} of {NUMBER_WORDS[len(types)].lower()} property types "
+              f"{verb} heating")
+    if not types["qualifies"].any():
+        answer = "No property type has enough deals to compare"
     charts.takeaway(
-        f"{NUMBER_WORDS[heating]} of {NUMBER_WORDS[len(types)].lower()} property types "
-        f"{verb} heating",
+        answer,
         f"{TYPE_PERIOD}. {TYPE_PRICE} Heating (gaining steam): price and deals both up; "
         "cooling (losing steam): both down.",
     )
@@ -447,30 +465,40 @@ def mix_overview(types: pd.DataFrame, shares: pd.DataFrame) -> None:
         {"label": "Types gaining steam", "value": heating, "kind": "count", "versus": of_types},
         {"label": "Types losing steam", "value": cooling, "kind": "count", "versus": of_types},
         {"label": "Largest share", "value": largest["share_pct"] / 100, "kind": "percent",
-         "versus": f"{largest['property_type']}, of {SHARE_YEAR} deals"},
+         "versus": (f"{largest['property_type']}; {largest['compare_share_pct']:.1f}% "
+                    f"in {SHARE_BEFORE}")},
     ])
 
 
 def price_change_section(types: pd.DataFrame) -> None:
     """Questions 7 and 8: each type's price change, with its Direction label."""
     judged = types[types["price_change_pct"].notna()]
+    missing = list(types.loc[types["price_change_pct"].isna(), "property_type"])
     if judged.empty:
         charts.headline("No property type has enough deals to compare", f"{TYPE_PERIOD}.")
         charts.nothing_to_show()
     else:
         top = judged.loc[judged["price_change_pct"].idxmax()]
-        sentence = (f"{top['property_type']} rose most in price, "
-                    f"{signed_percent(top['price_change_pct'])}")
+        name, change = top["property_type"], top["price_change_pct"]
+        if change > 0:
+            moved = "rose most in price"
+        elif change < 0:
+            moved = "fell least in price"
+        else:
+            moved = "held its price best"
+        sentence = f"{name} {moved}, {signed_percent(change)}"
         if top["label"] == metrics.PRICE_UP_DEALS_DOWN:
-            sentence += f", while its deals fell {abs(top['deals_change_pct']):.1f}%"
-        charts.headline(
-            sentence,
-            f"Change in median price per square foot, {TYPE_PERIOD}. {TYPE_PRICE}",
-        )
+            whose = "its" if name == "Vacant land" else "their"
+            sentence += f", while {whose} deals fell {abs(top['deals_change_pct']):.1f}%"
+        caption = (f"Change in median price per square foot, {TYPE_PERIOD}. {TYPE_PRICE} "
+                   "Compare vacant land's change, not its price, with the building types.")
+        if missing:
+            caption += f" Not on the bars, not enough deals: {name_list(missing)}."
+        charts.headline(sentence, caption)
         bars = judged.assign(change=judged["price_change_pct"] / 100,  # a fraction for the % labels
                              direction=judged["label"].fillna(NO_LABEL.lower()))
         charts.show(charts.ranked_bar(bars, "property_type", "change", kind="percent",
-                                      note="direction"))
+                                      note="direction", highlight=focus_type(types)))
 
 
 def type_table(types: pd.DataFrame) -> None:
@@ -493,31 +521,34 @@ def type_table(types: pd.DataFrame) -> None:
         table.style.format(money, na_rep="–"), hide_index=True, width="stretch",
         column_config={"Deals 2025": counts, "Deals 2026": counts},
     )
-    st.caption("Vacant land is priced per lot square foot, so compare its change, "
-               "not its price, with the building types.")
 
 
-def deal_mix_section(shares: pd.DataFrame) -> None:
+def deal_mix_section(shares: pd.DataFrame, focus: str | None) -> None:
     """Question 9: each type's share of the year's deals."""
     largest = largest_share(shares)
+    name = largest["property_type"]
+    sentence = f"{name} {is_are(name)} {largest['share_pct']:.1f}% of {SHARE_YEAR} deals"
+    if focus is not None and focus != name:
+        share = shares.set_index("property_type").loc[focus, "share_pct"]
+        sentence += f"; {focus.lower()} {is_are(focus)} {share:.1f}%"
     charts.headline(
-        f"{largest['property_type']} are {largest['share_pct']:.1f}% of {SHARE_YEAR} deals",
+        sentence,
         f"Share of deals by property type, 1 January to 30 September {SHARE_YEAR}, "
         f"all boroughs: {shares['deals'].sum():,} deals across the five types.",
     )
     slices = shares.assign(share=shares["share_pct"] / 100)  # a fraction for the % labels
-    charts.show(charts.share_pie(slices, "property_type", "share"))
+    charts.show(charts.share_pie(slices, "property_type", "share", highlight=focus))
 
 
 def property_mix() -> None:
     """Screen 3: which property types are buyers still paying up for?"""
     st.title("Property mix")
     types = load_type_change()
-    shares = load_type_shares(SHARE_YEAR)
+    shares = load_type_shares(SHARE_YEAR, SHARE_BEFORE)
     mix_overview(types, shares)
     price_change_section(types)
     type_table(types)  # the figures behind the bars, in the same section
-    deal_mix_section(shares)
+    deal_mix_section(shares, focus_type(types))
     real_sale_note()
 
 

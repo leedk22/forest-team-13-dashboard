@@ -214,3 +214,47 @@ def test_ac17_mix_screen(screen, shares_2026):
     assert round(_number(largest.value), 1) == round(float(shares_2026.max()), 1) == 57.8
     assert shares_2026.idxmax() == "Walk-ups"
     assert "walk-ups" in f"{largest.label} {largest.delta}".lower()
+
+
+# Added after the review of #46 (finding 2), approved by Noah Sanders (Design
+# Lead): the figures in the section headlines, the pie caption's deal total,
+# the tile's 2025 comparison and the vacant land label in the price section.
+
+
+def _headline(app, words: str) -> str:
+    found = [s.value for s in app.subheader if words in s.value]
+    assert len(found) == 1, (words, [s.value for s in app.subheader])
+    return found[0].replace("\\", "")
+
+
+def _caption(app, words: str) -> str:
+    found = [c.value for c in app.caption if words in c.value]
+    assert len(found) == 1, (words, [c.value for c in app.caption])
+    return found[0]
+
+
+def test_ac15_price_headline_and_unit(screen, independent):
+    """AC-15: the price section's headline gives vacant land's price rise and
+    deal fall, and its own caption says vacant land is per lot square foot."""
+    _on_screen(screen)
+    land = independent.loc["Vacant land"]
+    assert independent["price_change_pct"].idxmax() == "Vacant land"
+    assert _headline(screen, "in price") == (
+        f"Vacant land rose most in price, +{land['price_change_pct']:.1f}%, "
+        f"while its deals fell {abs(land['deals_change_pct']):.1f}%")
+    assert "lot square foot" in _caption(screen, "Change in median price")
+
+
+def test_ac17_mix_headline_total_and_comparison(screen, engine, shares_2026):
+    """AC-17: the pie's headline and deal total, and the largest share tile's
+    2025 comparison."""
+    _on_screen(screen)
+    assert _headline(screen, "of 2026 deals") == (
+        f"Walk-ups are {shares_2026['Walk-ups']:.1f}% of 2026 deals; "
+        f"vacant land is {shares_2026['Vacant land']:.1f}%")
+    total = int(_independent_shares(engine, 2026)["deals"].sum())
+    assert f"{total:,} deals" in _caption(screen, "Share of deals by property type")
+    before = _independent_shares(engine, 2025).set_index("property_type")["share_pct"]
+    assert round(float(before["Walk-ups"]), 1) == 56.7
+    assert _metric(screen, "largest share").delta == (
+        f"Walk-ups; {before['Walk-ups']:.1f}% in 2025")

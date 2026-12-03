@@ -97,6 +97,9 @@ Borough            Takeaway: "Four of five property types are heating"
                    $/sq ft 2026 | Price change | Deals 2025 | Deals 2026 |
                    Deal change | Direction (vacant land per lot square foot;
                    added by Noah Sanders, Design Lead, during #20)
+                   Colors: the type with the highest price change is accented
+                   on both the bars and the pie; the others are neutral on both
+                   Largest share tile: compared with the same type's 2025 share
 
                    Section: Mix of deals (question 9)  - pie
                    Year [2026 v]  (dropdown on the pie only)

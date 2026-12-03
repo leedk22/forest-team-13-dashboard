@@ -181,7 +181,8 @@ def points(change: float) -> str:
 
 
 def share_pie(
-    df: pd.DataFrame, label: str, value: str, change: str | None = None
+    df: pd.DataFrame, label: str, value: str, change: str | None = None,
+    highlight: str | None = None,
 ) -> go.Figure:
     """Shares of a whole as a pie, every slice labeled with its percentage.
 
@@ -191,6 +192,8 @@ def share_pie(
     the rest step through neutrals. change, if given, names a column of share
     changes in fractions (0.026 is 2.6 points); each slice label then adds
     "▲ 2.6 pts", "▼ 1.1 pts" or, when unchanged, "– 0.0 pts".
+    highlight names the slice to accent so it matches another chart on the
+    screen; every other slice is then the same neutral as that chart's bars.
     """
     data = df.sort_values(value, ascending=False).reset_index(drop=True)
     names = data[label]
@@ -201,6 +204,8 @@ def share_pie(
         ]
     greys = ["#8E959C", "#B4BAC1", "#CDD1D6", "#E1E4E8", "#EEF0F2"]
     colors = [ACCENT] + [greys[min(i, len(greys) - 1)] for i in range(len(data) - 1)]
+    if highlight is not None:
+        colors = [ACCENT if n == highlight else NEUTRAL for n in data[label]]
     fig = go.Figure(
         go.Pie(
             labels=names,
