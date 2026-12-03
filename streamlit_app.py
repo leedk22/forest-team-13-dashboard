@@ -466,7 +466,7 @@ def type_period(borough: str) -> str:
     return f"2026 against 2025, 1 January to 30 September, {place}"
 
 
-def mix_overview(types: pd.DataFrame, shares: pd.DataFrame, period: str) -> None:
+def mix_overview(types: pd.DataFrame, shares: pd.DataFrame, period: str, borough: str) -> None:
     """The takeaway and tiles: how many property types are gaining or losing steam."""
     heating = int((types["label"] == metrics.HEATING).sum())
     cooling = int((types["label"] == metrics.COOLING).sum())
@@ -475,19 +475,22 @@ def mix_overview(types: pd.DataFrame, shares: pd.DataFrame, period: str) -> None
               f"{verb} heating")
     if not types["qualifies"].any():
         answer = "No property type has enough deals to compare"
-    charts.takeaway(
-        answer,
-        f"{period}. {TYPE_PRICE} Heating (gaining steam): price and deals both up; "
-        "cooling (losing steam): both down.",
-    )
+    note = (f"{period}. {TYPE_PRICE} Heating (gaining steam): price and deals both up; "
+            "cooling (losing steam): both down.")
+    thin = list(types.loc[~types["qualifies"], "property_type"])
+    if thin and types["qualifies"].any():
+        note += f" Not enough deals to judge: {name_list(thin)}."
+    charts.takeaway(answer, note)
     of_types = f"of {len(types)} property types"
     largest = largest_share(shares)
+    # The share tile follows the pie, which always covers every borough.
+    everywhere = "" if borough == ALL_BOROUGHS else "; all boroughs"
     charts.kpi_row([
         {"label": "Types gaining steam", "value": heating, "kind": "count", "versus": of_types},
         {"label": "Types losing steam", "value": cooling, "kind": "count", "versus": of_types},
         {"label": "Largest share", "value": largest["share_pct"] / 100, "kind": "percent",
          "versus": (f"{largest['property_type']}; {largest['compare_share_pct']:.1f}% "
-                    f"in {SHARE_BEFORE}")},
+                    f"in {SHARE_BEFORE}{everywhere}")},
     ])
 
 
@@ -551,6 +554,14 @@ def type_table(types: pd.DataFrame) -> None:
     )
 
 
+def points_words(change: float) -> str:
+    """A change in share for a headline: "up 1.1 pts", "down 2.6 pts", "unchanged"."""
+    rounded = round(change, 1)
+    if rounded == 0:
+        return "unchanged"
+    return f"{'up' if rounded > 0 else 'down'} {abs(rounded):.1f} pts"
+
+
 def share_choices() -> tuple[int, int | None]:
     """The pie's own dropdowns: the year shown and the year to compare with."""
     year = st.selectbox("Year", SHARE_YEARS, index=SHARE_YEARS.index(SHARE_YEAR))
@@ -583,11 +594,14 @@ def share_change_table(shares: pd.DataFrame, year: int, compare: int) -> None:
 
 def deal_mix_section(focus: str | None) -> None:
     """Question 9: each type's share of the chosen year's deals, all boroughs."""
+    heading = st.container()  # the headline goes above the dropdowns, written once they are read
     year, compare = share_choices()
     shares = load_type_shares(year, compare)
     largest = largest_share(shares)
     name = largest["property_type"]
     sentence = f"{name} {is_are(name)} {largest['share_pct']:.1f}% of {year} deals"
+    if compare is not None:
+        sentence += f", {points_words(largest['share_change_points'])} on {compare}"
     if focus is not None and focus != name:
         share = shares.set_index("property_type").loc[focus, "share_pct"]
         sentence += f"; {focus.lower()} {is_are(focus)} {share:.1f}%"
@@ -599,7 +613,8 @@ def deal_mix_section(focus: str | None) -> None:
         caption += f" Arrows show the change in share since {compare}, in percentage points."
         slices = slices.assign(change=slices["share_change_points"] / 100)
         change = "change"
-    charts.headline(sentence, caption)
+    with heading:
+        charts.headline(sentence, caption)
     charts.show(charts.share_pie(slices, "property_type", "share", change=change,
                                  highlight=focus))
     if compare is not None:
@@ -613,7 +628,7 @@ def property_mix() -> None:
     types = load_type_change(chosen_borough_id(borough))
     period = type_period(borough)
     # The Largest share tile always compares 2026 with 2025, whatever the pie shows.
-    mix_overview(types, load_type_shares(SHARE_YEAR, SHARE_BEFORE), period)
+    mix_overview(types, load_type_shares(SHARE_YEAR, SHARE_BEFORE), period, borough)
     price_change_section(types, period)
     type_table(types)  # the figures behind the bars, in the same section
     deal_mix_section(focus_type(types))
