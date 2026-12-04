@@ -40,7 +40,8 @@ returns. All periods are January to September.
 ### Cover (where the app opens)
 
 ```
-[ New York skyline ]
+CORNERSTONE PROPERTY GROUP   (above the skyline, every screen)
+[ New York skyline, light outline, sunset sky ]
 CASE FILE - 2027 ACQUISITIONS   (stamp)
 The Evidence Room
 Where to buy in 2027, with the proof behind every call.
@@ -187,7 +188,15 @@ Neighborhood         borough, chosen neighborhood]
 
 ## Make it yours
 
-<What your team made its own, and why, in a few sentences, in your own words. Written at the end of /dashkit:make-it-yours.>
+We made our dashboard **The Evidence Room** for Cornerstone Property Group,
+because the committee will challenge every number, so every claim comes with its
+proof. It opens on the case file with the stakeholder's own email, and our Proof
+trail shows how 299,989 sale records become 9,732 real deals and lets the reader
+test the borough verdicts under a stricter price rule. The Shortlist turns that
+evidence into a buying case, while saying plainly that sales data can't show
+rents or returns. We gave it a New York look, with an outlined skyline at
+sunset, bold lettering on evening blue, and 🔥 and 🧊 marking what's heating up and
+cooling off.
 
 ---
 
@@ -249,11 +258,16 @@ the chart with the team before building it, and add a row here.
   everything else; red only for a loss or a miss.
 - A category keeps the same color on every chart.
 - Color never carries a meaning alone: the headline or a label says it too.
-- The look is a blue-and-red case file: blue (#1D4E9E) is the chart accent,
-  cool gray (#9DA7B8) the neutral, navy (#0F1F3D) the text and sidebar, soft
-  blue-gray (#E6ECF5) the background, serif headings. Flag red (#C8102E) is for the controls, the
-  case-file stamps and the line under the skyline. On charts and number tiles,
-  red still means only a loss or a miss (#B23B3B).
+- The look is New York at night: evening blue (#3D4C8C) background, electric cyan
+  (#22D3EE) as the chart accent, periwinkle (#9AA5D1) the neutral, white text,
+  serif headings. Gold (#FFC247) is for the case-file stamps and lit windows,
+  pink (#D6368B) for the controls, the sunset and the glow around the company
+  name; neither carries a meaning.
+  On charts and number tiles, red still means only a loss or a miss (#FF9C9C).
+- Lettering stands out (`charts.TEXT_STYLE`): gold (#FFE08A) screen titles,
+  headline numbers and bold words, white headings with a dark shadow, captions
+  at full strength, larger base text (17) and bold chart labels. The company
+  name above the skyline is gold-to-pink with a shadow and glow.
 - Heating carries a fire emoji and cooling an ice cube (`charts.flag`), on
   tiles, chart headings, bar labels, tables, the Direction filter and the
   shortlist; "gaining steam" and "losing steam" tiles too. The word always

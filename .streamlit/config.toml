@@ -1,17 +1,19 @@
-# The dashboard's theme: blue and red. primaryColor (red) colors the controls
-# and matches STAMP in dashboard/charts.py; chart bars use the blue ACCENT
-# there. Change them together, and the rule in design.md with them.
+# The dashboard's theme: New York at night. primaryColor (pink) colors the
+# controls; chart bars use the cyan ACCENT in dashboard/charts.py. Change a
+# color here and there together, and the rule in design.md with them.
 [theme]
-base = "light"
-primaryColor = "#C8102E"
-backgroundColor = "#E6ECF5"
-secondaryBackgroundColor = "#D6DFEE"
-textColor = "#0F1F3D"
+base = "dark"
+primaryColor = "#D6368B"
+backgroundColor = "#3D4C8C"
+secondaryBackgroundColor = "#4C5C9F"
+textColor = "#FFFFFF"
 font = "sans serif"
 headingFont = "serif"
+baseFontSize = 17
+baseFontWeight = 500
 
 [theme.sidebar]
-backgroundColor = "#0F1F3D"
-secondaryBackgroundColor = "#1D3461"
+backgroundColor = "#352F7A"
+secondaryBackgroundColor = "#4A4399"
 textColor = "#FFFFFF"
-primaryColor = "#E8344E"
+primaryColor = "#FFC247"

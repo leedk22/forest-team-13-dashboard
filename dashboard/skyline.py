@@ -4,7 +4,12 @@ import base64
 
 import streamlit as st
 
-from dashboard.charts import ACCENT, PAPER, STAMP
+from dashboard.charts import ACCENT, PAPER, STAMP, TEXT
+
+COMPANY = "Cornerstone Property Group"
+BUILDING = "#10173A"  # silhouette
+OUTLINE = "#C9F6FF"  # the light edge around it
+PINK = "#D6368B"
 
 
 def skyline_svg() -> str:
@@ -25,8 +30,8 @@ def skyline_svg() -> str:
                       f"Q{x+25} 94 {x+22} 112 V{ground} H{x+12} V112 Q{x+9} 94 {x+6} 112 "
                       f"V{ground} Z'/>")
     cables = ("<path d='M0 150 Q45 125 87 74 Q167 215 247 74 Q290 125 335 150' fill='none' "
-              f"stroke='{ACCENT}' stroke-width='2.5'/>")
-    hangers = "".join(f"<path d='M{x} {y} V160' stroke='{ACCENT}' stroke-width='1'/>"
+              f"stroke='{OUTLINE}' stroke-width='2.5'/>")
+    hangers = "".join(f"<path d='M{x} {y} V160' stroke='{OUTLINE}' stroke-width='1'/>"
                       for x, y in [(30, 135), (55, 112), (125, 119), (147, 137), (167, 144),
                                    (187, 137), (209, 119), (280, 112), (305, 135)])
     shapes.append("<rect x='0' y='160' width='345' height='5'/>")
@@ -54,12 +59,43 @@ def skyline_svg() -> str:
         box(x + 2, 2, h + 10); box(x + 12, 2, h + 10); box(x, 16, 0)
         shapes.append(f"<rect x='{x}' y='{ground - h - 22}' width='16' height='13'/>")
         poly((x, h + 22), (x + 8, h + 30), (x + 16, h + 22))
+    # Lit windows: (left edge, columns, height of the top row).
+    windows = "".join(
+        f"<rect x='{x + 7 * col}' y='{ground - h}' width='3' height='4'/>"
+        for x, columns, top in [(355, 3, 60), (385, 2, 84), (451, 2, 100), (485, 3, 76),
+                                (550, 2, 92), (630, 4, 112), (709, 4, 80), (773, 4, 92),
+                                (837, 2, 104), (860, 4, 68), (897, 1, 140), (950, 3, 78),
+                                (1047, 2, 66)]
+        for col in range(columns) for h in range(top, 8, -14) if (col * 5 + h // 14) % 3)
+    body = "".join(shapes)
+    sky = ("<defs><linearGradient id='dusk' x1='0' y1='0' x2='0' y2='1'>"
+           f"<stop offset='0' stop-color='{PAPER}'/><stop offset='0.55' stop-color='#3A1C63'/>"
+           f"<stop offset='0.82' stop-color='{PINK}'/><stop offset='1' stop-color='{STAMP}'/>"
+           "</linearGradient></defs>")
+    # Drawn twice: first as a thick light edge, then filled over it, so only
+    # the outer outline of the whole skyline shows.
     return (f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 {W} {H}' width='{W}' height='{H}'>"
-            f"<rect width='{W}' height='{H}' fill='{PAPER}'/><g fill='{ACCENT}'>" + "".join(shapes)
-            + f"</g>{cables}{hangers}<rect y='{ground}' width='{W}' height='4' fill='{STAMP}'/></svg>")
+            f"{sky}<rect width='{W}' height='{H}' fill='url(#dusk)'/>"
+            f"<g fill='{OUTLINE}' stroke='{OUTLINE}' stroke-width='4'>{body}</g>"
+            f"<g fill='{BUILDING}'>{body}</g><g fill='{STAMP}'>{windows}</g>{cables}{hangers}"
+            f"<rect y='{ground}' width='{W}' height='{H - ground}' fill='{BUILDING}'/>"
+            f"<rect y='{ground}' width='{W}' height='3' fill='{ACCENT}'/></svg>")
+
+
+NAME_STYLE = (
+    "text-align:center;font-family:Georgia,serif;font-weight:900;"
+    "font-size:clamp(26px,4vw,56px);letter-spacing:5px;text-transform:uppercase;"
+    # Gold-to-pink letters, lifted off the page by a hard dark shadow and a sunset glow.
+    f"background:linear-gradient(180deg,#FFFFFF 15%,#FFE08A 50%,{STAMP} 70%,#FF7AB8 95%);"
+    "-webkit-background-clip:text;background-clip:text;color:transparent;"
+    f"filter:drop-shadow(3px 3px 0 {BUILDING}) drop-shadow(0 0 10px {PINK}) "
+    f"drop-shadow(0 0 22px {PINK});padding:6px 0 14px")
 
 
 def header() -> None:
+    """The company name, then the skyline."""
     data = base64.b64encode(skyline_svg().encode()).decode()
-    st.html(f"<img src='data:image/svg+xml;base64,{data}' alt='New York City skyline' "
-            "style='width:100%;display:block'>")
+    st.html(
+        f"<div style='{NAME_STYLE}'>{COMPANY}</div>"
+        f"<img src='data:image/svg+xml;base64,{data}' alt='New York City skyline' "
+        f"style='width:100%;display:block;border-radius:10px;border:2px solid {OUTLINE}'>")

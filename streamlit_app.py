@@ -18,6 +18,7 @@ from dashboard import charts, db, metrics, skyline
 st.set_page_config(page_title="The Evidence Room", layout="wide")
 # A tile's comparison wraps onto a second line instead of being cut off.
 st.html("<style>[data-testid='stMetricDelta'] * {white-space: normal !important;}</style>")
+st.html(charts.TEXT_STYLE)
 
 BOROUGH_ORDER = ["Manhattan", "Brooklyn", "Queens", "Bronx", "Staten Island"]
 ALL_TYPES = "All types"

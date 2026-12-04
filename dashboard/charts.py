@@ -22,13 +22,13 @@ import streamlit as st
 # The accent marks what the headline is about; everything else is neutral.
 # Red is kept for a loss or a miss. The accent matches primaryColor in
 # .streamlit/config.toml.
-ACCENT = "#1D4E9E"  # blue
-NEUTRAL = "#9DA7B8"
-NEGATIVE = "#B23B3B"
-TEXT = "#0F1F3D"  # navy
-PAPER = "#E6ECF5"  # soft blue-gray
+ACCENT = "#22D3EE"  # electric cyan
+NEUTRAL = "#9AA5D1"
+NEGATIVE = "#FF9C9C"
+TEXT = "#FFFFFF"
+PAPER = "#3D4C8C"  # evening blue
 # The case-file stamps above each screen title. Never used on a chart.
-STAMP = "#C8102E"  # flag red
+STAMP = "#FFC247"  # gold
 
 # d3 formats for chart labels, Python formats for headline numbers. Money
 # under $10 keeps its cents: a $5.65 average order must not read as $6.
@@ -63,6 +63,26 @@ def flag(text):
     return f"{mark} {text}" if mark else text
 
 
+SHADOW = "#10173A"
+BRIGHT = "#FFE08A"  # soft gold for screen titles and headline numbers
+
+# Lettering that stands out: gold titles and numbers, white headings with a hard
+# shadow, and captions at full strength. Added once, at the top of the app.
+TEXT_STYLE = f"""<style>
+h1, h1 span {{color:{BRIGHT} !important; font-weight:900 !important;
+  text-shadow:3px 3px 0 {SHADOW}, 0 0 16px #D6368B;}}
+h2, h3, h4 {{color:#FFFFFF !important; font-weight:800 !important;
+  text-shadow:2px 2px 0 {SHADOW};}}
+[data-testid='stMetricValue'] {{color:{BRIGHT}; font-weight:800; text-shadow:2px 2px 0 {SHADOW};}}
+[data-testid='stMetricLabel'] p {{color:#FFFFFF; font-weight:700; font-size:1rem;}}
+[data-testid='stMarkdownContainer'] p, [data-testid='stMarkdownContainer'] li
+  {{text-shadow:1px 1px 0 {SHADOW};}}
+[data-testid='stCaptionContainer'], [data-testid='stCaptionContainer'] p
+  {{color:#FFFFFF !important; opacity:1 !important; font-size:0.95rem;}}
+strong {{color:{BRIGHT};}}
+</style>"""
+
+
 def stamp(text: str) -> None:
     """The case-file label above a screen's title, such as "Exhibit A"."""
     st.html(
@@ -75,7 +95,7 @@ def stamp(text: str) -> None:
 def document(text: str) -> None:
     """A document shown word for word, on a sheet of the case file."""
     st.html(
-        f"<div style='background:#F2F5FA;border:1px solid {NEUTRAL};border-top:8px solid "
+        f"<div style='background:#4A5A9E;border:1px solid {NEUTRAL};border-top:8px solid "
         f"{ACCENT};padding:28px 36px;font-family:Georgia,serif;color:{TEXT};line-height:1.6;"
         f"white-space:pre-wrap'>{html.escape(text, quote=False)}</div>"
     )
@@ -223,7 +243,7 @@ def trend_line(df: pd.DataFrame, date: str, value: str, kind: str = "money") -> 
     fig.update_xaxes(title=None, showgrid=False)
     if pd.api.types.is_integer_dtype(data[date]):
         fig.update_xaxes(dtick=1, tickformat="d")
-    fig.update_yaxes(title=None, tickformat=d3, gridcolor="#CBD4E3")
+    fig.update_yaxes(title=None, tickformat=d3, gridcolor="#5967A8")
     return _house(fig, height=320)
 
 
@@ -260,7 +280,7 @@ def share_pie(
             f"{n} ({points(c)})"
             for n, c in zip(data[label], data[change])
         ]
-    greys = ["#7C8798", "#9DA7B8", "#B7C0CF", "#CBD3E0", "#D8DFEA"]
+    greys = ["#D3D9F2", "#B5BEE4", "#9AA5D1", "#828EBE", "#6E7AAB"]
     colors = [ACCENT] + [greys[min(i, len(greys) - 1)] for i in range(len(data) - 1)]
     if highlight is not None:
         colors = [ACCENT if n == highlight else NEUTRAL for n in data[label]]
@@ -300,7 +320,7 @@ def _house(fig: go.Figure, height: int) -> go.Figure:
         margin={"l": 0, "r": 60, "t": 10, "b": 0},
         plot_bgcolor=PAPER,
         paper_bgcolor=PAPER,
-        font={"color": TEXT, "size": 14},
+        font={"color": TEXT, "size": 16, "weight": "bold"},
         showlegend=False,
     )
     return fig
