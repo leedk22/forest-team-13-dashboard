@@ -36,6 +36,9 @@ def about(engine: sqlalchemy.Engine) -> pd.DataFrame:
 # out of a larger building). Rows with the same sale date, sale price and
 # borough are one deal; it takes the neighborhood and property type of its
 # first property, the row with the lowest sale_id.
+MIN_SALE_PRICE = 10000
+_PRICE_TEST = f"sale_price >= {MIN_SALE_PRICE}"
+
 _DEALS_SQL = """
     WITH real_sales AS (
         SELECT sale_id, sale_date, sale_price, borough_id, neighborhood_id,
@@ -206,7 +209,8 @@ def boroughs(engine: sqlalchemy.Engine) -> pd.DataFrame:
 
 
 def borough_recovery(
-    engine: sqlalchemy.Engine, category_ids: tuple[int, ...] | None = None
+    engine: sqlalchemy.Engine, category_ids: tuple[int, ...] | None = None,
+    min_price: int = MIN_SALE_PRICE,
 ) -> pd.DataFrame:
     """How each borough's 2026 compares with 2023, and the recovery verdict
     (spec: Change (%), Recovery verdict). Both periods are 1 Jan to 30 Sep.
@@ -225,6 +229,9 @@ def borough_recovery(
     above 2023), "partly" (one), "not recovered" (neither), or
     "not enough deals" (a period has fewer than 10 deals, or fewer than 10
     with a price per square foot).
+
+    min_price is the smallest price that counts as a real sale: $10,000 in
+    the spec, higher on the Proof trail's stricter test.
     """
     all_types = (5, 7, 8, 14, 18, 25, 26)
     # No type chosen: deals count all five types, the median uses buildings only.
@@ -234,7 +241,8 @@ def borough_recovery(
     price_ids = list(BUILDING_CATEGORY_IDS if category_ids is None else category_ids)
     per_year = read_sql(
         engine,
-        _PRICED_SQL
+        # int() keeps anything but a whole number out of the SQL text.
+        _PRICED_SQL.replace(_PRICE_TEST, f"sale_price >= {int(min_price)}")
         + """
         SELECT borough_id,
                EXTRACT(YEAR FROM sale_date)::int AS year,
@@ -635,4 +643,45 @@ def neighborhood_price_by_year(
         {"neighborhood_id": neighborhood_id, "category_ids": list(category_ids)},
     )
     result["median_price_per_sq_ft"] = result["median_price_per_sq_ft"].astype(float)
+    return result
+
+
+def proof_trail(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """How every sale record comes down to real deals, over all dates (Proof trail).
+
+    One row. Columns: all_rows (every sale record), priced_rows (price of
+    $10,000 or more), type_rows (also in one of the five property types),
+    building_rows (also no comma in the address, so no single-unit sales),
+    deals (portfolio deals counted once), first_date and last_date.
+    """
+    types = "category_id IN (5, 7, 8, 14, 18, 25, 26)"
+    return read_sql(
+        engine,
+        _DEALS_SQL
+        + f"""
+        SELECT COUNT(*) AS all_rows,
+               COUNT(*) FILTER (WHERE {_PRICE_TEST}) AS priced_rows,
+               COUNT(*) FILTER (WHERE {_PRICE_TEST} AND {types}) AS type_rows,
+               (SELECT COUNT(*) FROM real_sales) AS building_rows,
+               (SELECT COUNT(*) FROM deals) AS deals,
+               MIN(sale_date) AS first_date,
+               MAX(sale_date) AS last_date
+        FROM sale
+        """,
+    )
+
+
+def shortlist_candidates(
+    engine: sqlalchemy.Engine, category_ids: tuple[int, ...]
+) -> pd.DataFrame:
+    """Neighborhoods that can go on the shortlist, for one property type.
+
+    The rows of neighborhood_change with at least 10 deals and 10 priced deals
+    in both 2025 and 2026, plus borough_name and sq_ft_per_million (2026).
+    """
+    hoods = neighborhood_change(engine, category_ids=category_ids)
+    result = hoods[hoods["qualifies"]].reset_index(drop=True)
+    names = boroughs(engine).set_index("borough_id")["borough_name"]
+    result["borough_name"] = result["borough_id"].map(names)
+    result["sq_ft_per_million"] = 1_000_000 / result["median_2026"]
     return result

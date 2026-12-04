@@ -181,7 +181,7 @@ def test_ac16_mix_screen(screen, independent):
     bars = _bars(screen)
     for name, label in expected.items():
         assert independent.loc[name, "label"] == label, name
-        assert str(table.loc[name, "Direction"]).strip().lower() == label, name
+        assert str(table.loc[name, "Direction"]).strip().lstrip("🔥🧊 ").lower() == label, name
         assert label in bars[name][1], (name, bars[name][1])
 
     assert "four of five property types are heating" in _words(screen).lower()

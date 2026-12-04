@@ -83,7 +83,7 @@ def _direction(cell):
     """A Direction cell as one of the four labels, or None for no label."""
     if cell is None or (isinstance(cell, float) and math.isnan(cell)):
         return None
-    text = str(cell).strip().lower()
+    text = str(cell).strip().lstrip("🔥🧊 ").lower()
     return None if text in BLANK or text == NOT_ENOUGH else text
 
 

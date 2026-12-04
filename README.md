@@ -7,7 +7,7 @@ test suite.
 **Live app:** https://leedk22-forest-team-13-dashboard-streamlit-app-dwcekj.streamlit.app/
 
 After merging any change under `dashboard/`, use **Manage app** → **Reboot app**
-in Streamlit Community Cloud, then open all four screens.
+in Streamlit Community Cloud, then open every screen.
 
 ---
 

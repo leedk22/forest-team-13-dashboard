@@ -26,11 +26,58 @@ dashboard is finished, the team makes the look its own in Make it yours
 | 11 | Chosen neighborhood vs its borough | Headline with the gap %, tiles with the two medians | |
 | 12 | Price per sq ft each year, chosen neighborhood | Line chart | |
 
-Every screen opens with a takeaway sentence computed from the data, then the
-tiles, then one section per question. Every screen ends with the note "How we
+Make it yours added three screens around these four. The sidebar order is
+Cover, Proof trail, Market recovery (Exhibit A), Neighborhood momentum (B),
+Property mix (C), Best value (D), Shortlist. The app opens on the cover, and
+every screen sits under the New York skyline.
+
+Every screen but the cover opens with a takeaway sentence computed from the data, then the
+tiles, then one section per question. Each of them ends with the note "How we
 count a real sale" (price of at least $10,000, whole buildings and land only,
 one deal counted once) and the limit that the sales data cannot show rents or
 returns. All periods are January to September.
+
+### Cover (where the app opens)
+
+```
+CORNERSTONE PROPERTY GROUP   (above the skyline, every screen)
+[ New York skyline, light outline, sunset sky ]
+CASE FILE - 2027 ACQUISITIONS   (stamp)
+The Evidence Room
+Where to buy in 2027, with the proof behind every call.
+Database: Cornerstone Property Group (cornerstone)
+What's in the file: one line for each of the other six screens
+What this file can't tell you: rents or returns
+Exhibit 0: the stakeholder's email, word for word
+```
+
+### Proof trail
+
+```
+Takeaway: "N sale records come down to N real deals" (computed)
+TILES  [Sale records] [Records removed or merged] [Real deals]
+Section: ranked bars of records left after each step, all dates, with a
+         table: Step | Records left | Why
+Section: Challenge this verdict. Slider: smallest price that counts
+         ($50,000, $100,000 default, $250,000, $500,000)
+         headline "N of 5 borough verdicts hold at $X"
+         table: Borough | Verdict at $10,000 | Verdict at $X | Result |
+         Price change | Deal change
+```
+
+### Shortlist
+
+```
+SIDEBAR            MAIN
+Property type      Takeaway: "N of N neighborhoods with enough deals are heating"
+ [Walk-ups v]      TILES [With enough deals] [Heating] [Cooling]
+                   Pin up to four (starts with the top three heating by price)
+                   one card each: Direction, median $/sq ft and change,
+                   deals and change, sq ft per $1 million
+                   button: Download the committee case (text file)
+                   note: a shortlist, not a buy recommendation
+                   No qualifying neighborhood: says there is nothing to shortlist
+```
 
 ### Screen 1: Market recovery
 
@@ -141,7 +188,15 @@ Neighborhood         borough, chosen neighborhood]
 
 ## Make it yours
 
-<What your team made its own, and why, in a few sentences, in your own words. Written at the end of /dashkit:make-it-yours.>
+We made our dashboard **The Evidence Room** for Cornerstone Property Group,
+because the committee will challenge every number, so every claim comes with its
+proof. It opens on the case file with the stakeholder's own email, and our Proof
+trail shows how 299,989 sale records become 9,732 real deals and lets the reader
+test the borough verdicts under a stricter price rule. The Shortlist turns that
+evidence into a buying case, while saying plainly that sales data can't show
+rents or returns. We gave it a New York look, with an outlined skyline at
+sunset, bold lettering on evening blue, and 🔥 and 🧊 marking what's heating up and
+cooling off.
 
 ---
 
@@ -203,8 +258,23 @@ the chart with the team before building it, and add a row here.
   everything else; red only for a loss or a miss.
 - A category keeps the same color on every chart.
 - Color never carries a meaning alone: the headline or a label says it too.
-- Nothing decorative: no 3-D, no background images, gridlines only where
-  reading a value needs them.
+- The look is New York at night: evening blue (#3D4C8C) background, electric cyan
+  (#22D3EE) as the chart accent, periwinkle (#9AA5D1) the neutral, white text,
+  serif headings. Gold (#FFC247) is for the case-file stamps and lit windows,
+  pink (#D6368B) for the controls, the sunset and the glow around the company
+  name; neither carries a meaning.
+  On charts and number tiles, red still means only a loss or a miss (#FF9C9C).
+- Lettering stands out (`charts.TEXT_STYLE`): gold (#FFE08A) screen titles,
+  headline numbers and bold words, white headings with a dark shadow, captions
+  at full strength, larger base text (17) and bold chart labels. The company
+  name above the skyline is gold-to-pink with a shadow and glow.
+- Heating carries a fire emoji and cooling an ice cube (`charts.flag`), on
+  tiles, chart headings, bar labels, tables, the Direction filter and the
+  shortlist; "gaining steam" and "losing steam" tiles too. The word always
+  stays beside the emoji.
+- The skyline header (`dashboard/skyline.py`, drawn by the team) is the one
+  decoration. Charts stay plain: no 3-D, no background images, gridlines only
+  where reading a value needs them.
 
 ### When there is nothing to show
 

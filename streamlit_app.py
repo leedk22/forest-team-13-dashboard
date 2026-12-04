@@ -7,15 +7,18 @@ Rule for a public app on a shared login: no box where a viewer can type SQL.
 Filters (dropdowns, sliders, dates) pass values to the queries as parameters.
 """
 
+from pathlib import Path
+
 import pandas as pd
 import streamlit as st
 from sqlalchemy import exc
 
-from dashboard import charts, db, metrics
+from dashboard import charts, db, metrics, skyline
 
-st.set_page_config(page_title="NYC acquisitions", layout="wide")
+st.set_page_config(page_title="The Evidence Room", layout="wide")
 # A tile's comparison wraps onto a second line instead of being cut off.
 st.html("<style>[data-testid='stMetricDelta'] * {white-space: normal !important;}</style>")
+st.html(charts.TEXT_STYLE)
 
 BOROUGH_ORDER = ["Manhattan", "Brooklyn", "Queens", "Bronx", "Staten Island"]
 ALL_TYPES = "All types"
@@ -236,6 +239,7 @@ def borough_section(boroughs: pd.DataFrame, choice: str) -> None:
 
 def market_recovery() -> None:
     """Screen 1: has the market bounced back since 2023?"""
+    charts.stamp("Exhibit A")
     st.title("Market recovery")
     choice = property_type_filter()
     category_ids = None if choice == ALL_TYPES else metrics.PROPERTY_TYPES[choice]
@@ -307,8 +311,8 @@ def momentum_overview(
     )
     enough = f"of {qualifying} with enough deals"
     charts.kpi_row([
-        {"label": "Heating", "value": heating, "kind": "count", "versus": enough},
-        {"label": "Cooling", "value": cooling, "kind": "count", "versus": enough},
+        {"label": charts.flag("Heating"), "value": heating, "kind": "count", "versus": enough},
+        {"label": charts.flag("Cooling"), "value": cooling, "kind": "count", "versus": enough},
         {"label": "Neighborhoods with enough deals", "value": qualifying, "kind": "count",
          "versus": f"of {len(hoods)} with a deal"},
     ])
@@ -342,15 +346,16 @@ def heating_cooling_section(hoods: pd.DataFrame, period: str, measures: str, uni
     )
     left, right = st.columns(2)
     with left:
-        st.markdown(f"**Heating: the top {min(10, len(heating))} of {len(heating)}**"
-                    if judged else "**Heating**")
+        st.markdown(f"**{charts.FIRE} Heating: the top {min(10, len(heating))} of {len(heating)}**"
+                    if judged else f"**{charts.FIRE} Heating**")
         if len(heating):
             charts.show(charts.ranked_bar(heating, "neighborhood_name", "change",
                                           kind="percent"))
         else:
             charts.nothing_to_show("heating neighborhoods")
     with right:
-        st.markdown(f"**Cooling: all {len(cooling)}**" if judged else "**Cooling**")
+        st.markdown(f"**{charts.ICE} Cooling: all {len(cooling)}**" if judged
+                    else f"**{charts.ICE} Cooling**")
         if len(cooling):
             charts.show(charts.ranked_bar(cooling, "neighborhood_name", "change",
                                           kind="percent", top=len(cooling), smallest=True))
@@ -372,7 +377,7 @@ def direction_text(label: str | None, qualifies: bool) -> str:
     """The Direction cell: the label; "No label" when price or deals are flat;
     "Not enough deals" when there are too few to judge."""
     if label is not None and not pd.isna(label):
-        return label.capitalize()
+        return charts.flag(label.capitalize())
     return NO_LABEL if qualifies else NOT_ENOUGH
 
 
@@ -393,7 +398,7 @@ def neighborhood_table(
     labels = [metrics.HEATING, metrics.COOLING, metrics.DEALS_UP_PRICE_DOWN,
               metrics.PRICE_UP_DEALS_DOWN]
     choice = st.selectbox(
-        "Direction", [ALL_DIRECTIONS, *(l.capitalize() for l in labels), NO_LABEL, NOT_ENOUGH]
+        "Direction", [ALL_DIRECTIONS, *(charts.flag(l.capitalize()) for l in labels), NO_LABEL, NOT_ENOUGH]
     )
     shown = "all directions" if choice == ALL_DIRECTIONS else f"\"{choice}\""
     caption = (
@@ -430,6 +435,7 @@ def neighborhood_table(
 
 def neighborhood_momentum() -> None:
     """Screen 2: which neighborhoods are heating up or cooling off?"""
+    charts.stamp("Exhibit B")
     st.title("Neighborhood momentum")
     ids = borough_ids()
     borough = st.sidebar.selectbox("Borough", [ALL_BOROUGHS, *BOROUGH_ORDER])
@@ -510,8 +516,8 @@ def mix_overview(types: pd.DataFrame, shares: pd.DataFrame, period: str, borough
     # The share tile follows the pie, which always covers every borough.
     everywhere = "" if borough == ALL_BOROUGHS else "; all boroughs"
     charts.kpi_row([
-        {"label": "Types gaining steam", "value": heating, "kind": "count", "versus": of_types},
-        {"label": "Types losing steam", "value": cooling, "kind": "count", "versus": of_types},
+        {"label": f"{charts.FIRE} Types gaining steam", "value": heating, "kind": "count", "versus": of_types},
+        {"label": f"{charts.ICE} Types losing steam", "value": cooling, "kind": "count", "versus": of_types},
         {"label": "Largest share", "value": largest["share_pct"] / 100, "kind": "percent",
          "versus": (f"{largest['property_type']}; {largest['compare_share_pct']:.1f}% "
                     f"in {SHARE_BEFORE}{everywhere}")},
@@ -545,7 +551,7 @@ def price_change_section(types: pd.DataFrame, period: str) -> None:
             caption += f" Not on the bars, not enough deals: {name_list(missing)}."
         charts.headline(sentence, caption)
         bars = judged.assign(change=judged["price_change_pct"] / 100,  # a fraction for the % labels
-                             direction=judged["label"].fillna(NO_LABEL.lower()))
+                             direction=judged["label"].map(charts.flag).fillna(NO_LABEL.lower()))
         charts.show(charts.ranked_bar(bars, "property_type", "change", kind="percent",
                                       note="direction", highlight=focus_type(types)))
 
@@ -648,6 +654,7 @@ def deal_mix_section(focus: str | None) -> None:
 
 def property_mix() -> None:
     """Screen 3: which property types are buyers still paying up for?"""
+    charts.stamp("Exhibit C")
     st.title("Property mix")
     borough = st.sidebar.selectbox("Borough", [ALL_BOROUGHS, *BOROUGH_ORDER])
     types = load_type_change(chosen_borough_id(borough))
@@ -824,6 +831,7 @@ def best_value() -> None:
     One property type at a time: buildings are priced per floor square foot
     and vacant land per lot square foot, so the two are never mixed here.
     """
+    charts.stamp("Exhibit D")
     st.title("Best value")
     borough = st.sidebar.selectbox("Borough", BOROUGH_ORDER, index=BOROUGH_ORDER.index("Brooklyn"))
     choice = st.sidebar.selectbox("Property type", list(metrics.PROPERTY_TYPES))
@@ -850,13 +858,201 @@ def best_value() -> None:
     real_sale_note()
 
 
+BRIEF = Path(__file__).resolve().parent / "briefs" / "stakeholder-email.md"
+CONTENTS = """
+- **Proof trail:** how raw sale records become real deals, and whether each verdict survives a stricter test.
+- **Market recovery:** has each borough bounced back since 2023?
+- **Neighborhood momentum:** which neighborhoods are heating up or cooling off?
+- **Property mix:** which property types are buyers still paying up for?
+- **Best value:** where does each dollar buy the most space?
+- **Shortlist:** pin your candidates and download the committee case.
+"""
+STRICT_PRICES = [50_000, 100_000, 250_000, 500_000]
+
+
+@st.cache_data(ttl=600)
+def load_about():
+    return metrics.about(db.get_engine())
+
+
+@st.cache_data(ttl=600)
+def load_proof_trail():
+    return metrics.proof_trail(db.get_engine())
+
+
+@st.cache_data(ttl=600)
+def load_strict_recovery(min_price: int):
+    return metrics.borough_recovery(db.get_engine(), min_price=min_price)
+
+
+@st.cache_data(ttl=600)
+def load_shortlist(category_ids: tuple[int, ...]):
+    return metrics.shortlist_candidates(db.get_engine(), category_ids)
+
+
+def cover() -> None:
+    """Where the app opens: the database's name and the brief, word for word."""
+    about = load_about().iloc[0]
+    charts.stamp("Case file \u00b7 2027 acquisitions")
+    st.title("The Evidence Room")
+    st.markdown("### Where to buy in 2027, with the proof behind every call.")
+    st.markdown(f"#### Database: {about['display_name']} (`cornerstone`)")
+    st.markdown("**What's in the file**")
+    st.markdown(CONTENTS)
+    st.warning("What this file can't tell you: rents or returns. "
+               "It is built from sales records only.")
+    st.markdown("**Exhibit 0: the question, as asked**")
+    charts.document(BRIEF.read_text(encoding="utf-8").strip())
+
+
+def proof_trail() -> None:
+    """How the numbers were decided, and whether the verdicts survive a harder test."""
+    charts.stamp("Proof trail")
+    st.title("Proof trail")
+    trail = load_proof_trail().iloc[0]
+    total, deals = int(trail["all_rows"]), int(trail["deals"])
+    period = (f"All sale records, {trail['first_date']:%d %b %Y} to "
+              f"{trail['last_date']:%d %b %Y}.")
+    charts.takeaway(f"{total:,} sale records come down to {deals:,} real deals", period)
+    charts.kpi_row([
+        {"label": "Sale records", "value": total, "kind": "count",
+         "versus": "where the data starts"},
+        {"label": "Records removed or merged", "value": total - deals, "kind": "count",
+         "versus": f"of {total:,} records"},
+        {"label": "Real deals", "value": deals, "kind": "count",
+         "versus": "what every screen counts"},
+    ])
+    trail_section(trail, period)
+    challenge_section()
+    real_sale_note()
+
+
+def trail_section(trail: pd.Series, period: str) -> None:
+    columns = ["all_rows", "priced_rows", "type_rows", "building_rows", "deals"]
+    steps = pd.DataFrame({
+        "Step": ["Every sale record", "Price of $10,000 or more", "Five property types only",
+                 "No single-unit sales", "Portfolio deals counted once"],
+        "count": [int(trail[c]) for c in columns],
+        "Why": ["Where the data starts",
+                "Removes $0 and token transfers; the data has no transfer flag, so price is the test",
+                "Removes condos, co-ops and every other building category",
+                "Removes single units sold out of a larger building",
+                "Several properties sold at one price are one deal"],
+    })
+    dropped = int(steps["count"][0] - steps["count"][1])
+    charts.headline(f"The price test alone removes {dropped:,} records",
+                    f"Records left after each step. {period}")
+    charts.show(charts.ranked_bar(steps, "Step", "count", kind="count",
+                                  highlight="Portfolio deals counted once"))
+    steps.insert(1, "Records left", [f"{n:,}" for n in steps.pop("count")])
+    st.dataframe(steps, hide_index=True, width="stretch")
+
+
+def challenge_section() -> None:
+    """Each borough's recovery verdict under a higher minimum price."""
+    st.divider()
+    charts.stamp("Challenge this verdict")
+    strict = st.select_slider("Smallest price that counts as a real sale", STRICT_PRICES,
+                              value=100_000, format_func=lambda v: f"${v:,}")
+    base = load_recovery(None).set_index("borough_name").loc[BOROUGH_ORDER]
+    test = load_strict_recovery(strict).set_index("borough_name").loc[BOROUGH_ORDER]
+    same = base["verdict"] == test["verdict"]
+    charts.headline(
+        f"{int(same.sum())} of {len(same)} borough verdicts hold at ${strict:,}",
+        "Recovery verdict, 2026 against 2023, 1 January to 30 September, all five property "
+        "types; price is the median per square foot of buildings. The rest of the dashboard "
+        "uses $10,000.")
+
+    def change(value):
+        return "Not enough deals" if pd.isna(value) else f"{value:+.1f}%"
+
+    st.dataframe(pd.DataFrame({
+        "Borough": BOROUGH_ORDER,
+        "Verdict at $10,000": [v.capitalize() for v in base["verdict"]],
+        f"Verdict at ${strict:,}": [v.capitalize() for v in test["verdict"]],
+        "Result": ["Holds" if s else "Changes" for s in same],
+        f"Price change at ${strict:,}": [change(v) for v in test["price_change_pct"]],
+        f"Deal change at ${strict:,}": [change(v) for v in test["deals_change_pct"]],
+    }), hide_index=True, width="stretch")
+
+
+def shortlist() -> None:
+    """Pin candidate neighborhoods side by side and download the case."""
+    charts.stamp("The buy box")
+    st.title("Shortlist")
+    choice = st.sidebar.selectbox("Property type", list(metrics.PROPERTY_TYPES))
+    kind = choice.lower()
+    area = "lot sq ft" if choice == "Vacant land" else "sq ft"
+    note = (f"{choice}, 1 January to 30 September 2026 against 2025. Only neighborhoods with "
+            "at least 10 deals, and 10 with a price per square foot, in both years.")
+    ok = load_shortlist(metrics.PROPERTY_TYPES[choice])
+    if ok.empty:
+        charts.takeaway(f"No neighborhood has enough {kind} deals to shortlist", note)
+        st.info(f"With fewer than 10 priced {kind} deals a year in every neighborhood, there "
+                "is nothing to shortlist. Choose another property type.")
+        real_sale_note()
+        return
+    ok = ok.assign(name=ok["neighborhood_name"] + " (" + ok["borough_name"] + ")")
+    heating = ok[ok["label"] == metrics.HEATING].sort_values("price_change_pct", ascending=False)
+    charts.takeaway(
+        f"{len(heating)} of {len(ok)} neighborhoods with enough {kind} deals are heating", note)
+    charts.kpi_row([
+        {"label": "Neighborhoods with enough deals", "value": len(ok), "kind": "count",
+         "versus": f"for {kind}"},
+        {"label": charts.flag("Heating"), "value": len(heating), "kind": "count",
+         "versus": f"of {len(ok)} with enough deals"},
+        {"label": charts.flag("Cooling"), "value": int((ok["label"] == metrics.COOLING).sum()),
+         "kind": "count", "versus": f"of {len(ok)} with enough deals"},
+    ])
+    charts.headline("Your candidates, side by side",
+                    "Starts with the heating neighborhoods with the biggest price rise.")
+    picked = st.multiselect("Pin up to four neighborhoods", sorted(ok["name"]),
+                            default=list(heating["name"].head(3)), max_selections=4,
+                            key=f"pin-{choice}")
+    if not picked:
+        st.info("Pin a neighborhood to start your case.")
+    else:
+        candidate_cards(ok.set_index("name"), picked, choice, area)
+    st.warning("A shortlist, not a buy recommendation: the sales data cannot show rents "
+               "or returns.")
+    real_sale_note()
+
+
+def candidate_cards(ok: pd.DataFrame, picked: list[str], choice: str, area: str) -> None:
+    memo = [f"2027 acquisition shortlist: {choice}",
+            "1 January to 30 September 2026 against 2025", ""]
+    for column, name in zip(st.columns(len(picked)), picked):
+        row = ok.loc[name]
+        verdict = charts.flag((row["label"] or NO_LABEL).capitalize())
+        price, deals = row["price_change_pct"], row["deals_change_pct"]
+        with column.container(border=True):
+            st.markdown(f"#### {name}")
+            st.markdown(f"**{verdict}**")
+            # Red only for a fall; a rise stays neutral.
+            st.metric(f"Median price per {area}", f"${row['median_2026']:,.0f}",
+                      f"{price:+.1f}% vs 2025", delta_color="normal" if price < 0 else "off")
+            st.metric("Deals closed", f"{int(row['deals_2026']):,}",
+                      f"{deals:+.1f}% vs 2025", delta_color="normal" if deals < 0 else "off")
+            st.metric(f"{area.capitalize()} per $1 million", f"{row['sq_ft_per_million']:,.0f}")
+        memo.append(f"- {name}: {verdict}. ${row['median_2026']:,.0f} per {area} ({price:+.1f}%), "
+                    f"{int(row['deals_2026'])} deals ({deals:+.1f}%), "
+                    f"{row['sq_ft_per_million']:,.0f} {area} per $1 million.")
+    memo += ["", "Real sales only: $10,000 or more, whole buildings and land, each deal "
+             "counted once.", "The sales data cannot show rents or returns."]
+    st.download_button("Download the committee case", "\n".join(memo), "shortlist.txt")
+
+
 SCREENS = {
+    "Cover": cover,
+    "Proof trail": proof_trail,
     "Market recovery": market_recovery,
     "Neighborhood momentum": neighborhood_momentum,
     "Property mix": property_mix,
     "Best value": best_value,
+    "Shortlist": shortlist,
 }
 screen = SCREENS[st.sidebar.radio("Screen", list(SCREENS))]
+skyline.header()
 try:
     screen()
 except (exc.OperationalError, exc.TimeoutError):

@@ -12,6 +12,7 @@ APP = Path(__file__).resolve().parent.parent / "streamlit_app.py"
 
 def _recovery(type_name: str = "All types") -> AppTest:
     app = AppTest.from_file(str(APP), default_timeout=90).run()
+    app = app.sidebar.radio[0].set_value("Market recovery").run()
     if type_name != "All types":
         box = next(b for b in app.sidebar.selectbox if b.label == "Property type")
         app = box.set_value(type_name).run()
@@ -40,7 +41,7 @@ def test_ac23_database_failure_shows_a_short_note(monkeypatch):
 
     st_cache = __import__("streamlit").cache_data
     st_cache.clear()
-    monkeypatch.setattr(metrics, "price_per_sq_ft_by_year", unreachable)
+    monkeypatch.setattr(metrics, "about", unreachable)  # the cover's one query
     monkeypatch.setattr("dashboard.db.get_engine", lambda: None)
     app = AppTest.from_file(str(APP), default_timeout=90).run()
     st_cache.clear()

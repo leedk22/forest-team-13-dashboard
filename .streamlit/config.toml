@@ -1,10 +1,19 @@
-# The dashboard's theme. primaryColor matches ACCENT in dashboard/charts.py;
-# change the two together, and the rule in design.md with them. The look
-# is the team's to change in Make it yours.
+# The dashboard's theme: New York at night. primaryColor (pink) colors the
+# controls; chart bars use the cyan ACCENT in dashboard/charts.py. Change a
+# color here and there together, and the rule in design.md with them.
 [theme]
-base = "light"
-primaryColor = "#1F5FA8"
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F4F6F8"
-textColor = "#1F2933"
+base = "dark"
+primaryColor = "#D6368B"
+backgroundColor = "#3D4C8C"
+secondaryBackgroundColor = "#4C5C9F"
+textColor = "#FFFFFF"
 font = "sans serif"
+headingFont = "serif"
+baseFontSize = 17
+baseFontWeight = 500
+
+[theme.sidebar]
+backgroundColor = "#352F7A"
+secondaryBackgroundColor = "#4A4399"
+textColor = "#FFFFFF"
+primaryColor = "#FFC247"
